@@ -1,7 +1,14 @@
-# Pendientes del taller 13
+# Validación del taller 13
 
-## Ejecutar la colección Bruno de Hito 2
+## Colección Bruno de Hito 2
 
-- Se intentó ejecutar `docs/hito2_bruno` con Bruno CLI 4.4.0 y el entorno `local`.
-- El CLI no pudo analizar los archivos `.bru`: esperaba la sintaxis de bloques actual y rechazó las declaraciones de solicitud de una línea (`get {{baseUrl}}/reservas`, `post ...`) y el bloque `vars` del entorno. No se ejecutó ninguna petición de la colección.
-- Pendiente: actualizar o ejecutar la colección con una versión de Bruno compatible y guardar el resultado antes de dar por validada esta evidencia. Las pruebas Go y las pruebas propias de WebSocket se validan por separado.
+- Resuelto: se actualizaron las solicitudes al formato de bloques que acepta Bruno CLI 4.4.0.
+- Verificado desde `docs/hito2_bruno`: 7 solicitudes completadas y 7 pruebas aprobadas (preparación HTTP 201 y seis respuestas 401, 200, 200, 403, 200 y 422).
+- Los JWT y el ID de reserva se guardan como variables de ejecución; el archivo `environments/local.bru` contiene solo `baseUrl`.
+- La salida sin credenciales está en [prueba_bruno.txt](./prueba_bruno.txt).
+
+## Evidencia del navegador
+
+- Se usaron dos páginas independientes del navegador: Ana conectada en una y Eva conectada en otra.
+- Se crearon y cancelaron dos reservas como Ana. Ana recibió ambos `estado_cambiado`; Eva no recibió avisos.
+- Capturas: [avisos_ana_ventana.png](./avisos_ana_ventana.png) y [avisos_eva_ventana.png](./avisos_eva_ventana.png).

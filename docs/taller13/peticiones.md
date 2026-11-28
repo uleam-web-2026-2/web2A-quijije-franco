@@ -1,6 +1,6 @@
 # Seis peticiones · antes y después de WebSocket
 
-Los códigos deben mantenerse iguales. La columna de Hito 2 refleja la hoja de demostración; la columna actual se verifica en `TestFlujoDemostracionReservas` y en las pruebas HTTP del servicio.
+Los códigos deben mantenerse iguales. La columna de Hito 2 refleja la hoja de demostración; la columna actual se verifica en `TestFlujoDemostracionReservas` y en la colección Bruno ejecutada con CLI 4.4.0.
 
 | Petición | Hito 2 | Con WebSocket |
 |---|---:|---:|
@@ -11,6 +11,6 @@ Los códigos deben mantenerse iguales. La columna de Hito 2 refleja la hoja de d
 | `PATCH /reservas/{id}/estado` como administrador, `confirmada` | 200 | 200 |
 | Repetir la transición a `confirmada` | 422 | 422 |
 
-La petición 0 de preparación crea la reserva y no forma parte de estas seis. Para la evidencia de navegador se creó una reserva separada como Ana (cliente, pago pendiente) y el administrador la canceló; el `PATCH` respondió HTTP 200 y solo Ana recibió `estado_cambiado`. No se reutilizó la petición 0, que prepara una reserva como administrador para poder probar la transición a `confirmada`.
+La petición 0 de preparación crea una reserva y no forma parte de estas seis. La colección pasó sus siete pruebas: preparación HTTP 201 y las seis peticiones de la tabla. Para la evidencia del navegador se crearon dos reservas separadas como Ana (cliente, pago pendiente) y el administrador canceló ambas; los dos `PATCH` respondieron HTTP 200. Ana recibió ambos `estado_cambiado` y Eva, conectada en otra página, no recibió ninguno. Las capturas están en [avisos_ana_ventana.png](./avisos_ana_ventana.png) y [avisos_eva_ventana.png](./avisos_eva_ventana.png).
 
-La ejecución de la colección `.bru` con Bruno CLI queda pendiente porque la sintaxis de esa colección no la puede analizar la versión CLI disponible; el detalle está en [pendientes.md](./pendientes.md).
+La salida sanitizada de Bruno está en [prueba_bruno.txt](./prueba_bruno.txt). La explicación de la validación del navegador está en [pendientes.md](./pendientes.md).

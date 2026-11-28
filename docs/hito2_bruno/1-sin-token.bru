@@ -1,2 +1,15 @@
-meta { name: 1 · Sin token responde 401 type: http seq: 1 }
-get {{baseUrl}}/reservas
+meta {
+  name: 1 - Sin token responde 401
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/reservas
+}
+
+tests {
+  test("rechaza la petición sin token con HTTP 401", function() {
+    expect(res.status).to.equal(401);
+  });
+}

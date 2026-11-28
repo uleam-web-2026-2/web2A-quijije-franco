@@ -1,0 +1,16 @@
+Ejecución real de la colección de Hito 2 con Bruno CLI 4.4.0.
+
+Comando, ejecutado desde docs/hito2_bruno:
+npx @usebruno/cli run -r --env local --reporter-skip-all-headers --reporter-skip-request-body --reporter-skip-response-body
+
+Resultado:
+0-preparar-reserva: HTTP 201; prueba aprobada
+1-sin-token: HTTP 401; prueba aprobada
+2-login: HTTP 200; prueba aprobada
+3-con-token: HTTP 200; prueba aprobada
+4-rol-no-autorizado: HTTP 403; prueba aprobada
+5-rol-correcto: HTTP 200; prueba aprobada
+6-transicion-prohibida: HTTP 422; prueba aprobada
+
+Resumen del CLI: PASS; 7/7 solicitudes; 7/7 pruebas.
+Los encabezados y cuerpos se omitieron para no incluir tokens ni credenciales en el reporte.

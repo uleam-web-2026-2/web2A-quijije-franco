@@ -1,5 +1,26 @@
-meta { name: 4 · Cliente recibe 403 type: http seq: 4 }
-patch {{baseUrl}}/reservas/{{id}}/estado
-auth: bearer {{clientToken}}
-headers { Content-Type: application/json }
-body:json { {"estado":"confirmada"} }
+meta {
+  name: 4 - Cliente recibe 403
+  type: http
+  seq: 4
+}
+
+patch {
+  url: {{baseUrl}}/reservas/{{id}}/estado
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{clientToken}}
+}
+
+body {
+  {
+    "estado": "confirmada"
+  }
+}
+
+tests {
+  test("cliente no puede confirmar y recibe HTTP 403", function() {
+    expect(res.status).to.equal(403);
+  });
+}

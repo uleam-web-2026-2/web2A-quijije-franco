@@ -1,16 +1,62 @@
-meta { name: 0 · Preparar reserva type: http seq: 0 }
-post {{baseUrl}}/reservas
-auth: bearer {{adminToken}}
-headers { Content-Type: application/json }
-body:json { {"oferta_id": 1, "inicio": "2030-10-15T19:00:00Z", "fin": "2030-10-15T20:30:00Z", "monto_acordado": 35, "pago_estado":"verificado", "pago_url":"demo://comprobante"} }
-script:pre-request {
-  const admin = await bru.sendRequest({ method: "POST", url: `${bru.getEnvVar("baseUrl")}/login`, headers: {"Content-Type":"application/json"}, data: {correo:"admin@reservas.local", password:"admin-2026"} });
-  const client = await bru.sendRequest({ method: "POST", url: `${bru.getEnvVar("baseUrl")}/login`, headers: {"Content-Type":"application/json"}, data: {correo:"cliente@reservas.local", password:"cliente-2026"} });
-  bru.setEnvVar("adminToken", admin.data.datos.token);
-  bru.setEnvVar("clientToken", client.data.datos.token);
-  req.setHeader("Authorization", "Bearer " + admin.data.datos.token);
+meta {
+  name: 0 - Preparar reserva
+  type: http
+  seq: 0
 }
+
+post {
+  url: {{baseUrl}}/reservas
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body {
+  {
+    "oferta_id": 1,
+    "inicio": "2030-10-15T19:00:00Z",
+    "fin": "2030-10-15T20:30:00Z",
+    "monto_acordado": 35,
+    "pago_estado": "verificado",
+    "pago_url": "demo://comprobante"
+  }
+}
+
+script:pre-request {
+  const login = (correo, password) => new Promise((resolve, reject) => {
+    bru.sendRequest({
+      method: "POST",
+      url: `${bru.getEnvVar("baseUrl")}/login`,
+      headers: { "Content-Type": "application/json" },
+      data: { correo, password }
+    }, (error, response) => {
+      if (error) {
+        reject(error);
+        return;
+      }
+      if (response.status !== 200 || !response.data.datos?.token) {
+        reject(new Error(`Login fallido: HTTP ${response.status}`));
+        return;
+      }
+      resolve(response.data.datos.token);
+    });
+  });
+
+  const adminToken = await login("admin@reservas.local", "admin-2026");
+  const clientToken = await login("cliente@reservas.local", "cliente-2026");
+  bru.setVar("adminToken", adminToken);
+  bru.setVar("clientToken", clientToken);
+  req.setHeader("Authorization", `Bearer ${adminToken}`);
+}
+
 script:post-response {
-  const data = res.getBody();
-  bru.setEnvVar("id", String(data.datos.reserva_id));
+  bru.setVar("id", String(res.body.datos.reserva_id));
+}
+
+tests {
+  test("prepara una reserva con HTTP 201", function() {
+    expect(res.status).to.equal(201);
+    expect(res.body.datos.reserva_id).to.be.a("number");
+  });
 }

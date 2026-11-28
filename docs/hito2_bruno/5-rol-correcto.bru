@@ -1,5 +1,26 @@
-meta { name: 5 · Admin confirma type: http seq: 5 }
-patch {{baseUrl}}/reservas/{{id}}/estado
-auth: bearer {{adminToken}}
-headers { Content-Type: application/json }
-body:json { {"estado":"confirmada"} }
+meta {
+  name: 5 - Admin confirma
+  type: http
+  seq: 5
+}
+
+patch {
+  url: {{baseUrl}}/reservas/{{id}}/estado
+}
+
+headers {
+  Content-Type: application/json
+  Authorization: Bearer {{adminToken}}
+}
+
+body {
+  {
+    "estado": "confirmada"
+  }
+}
+
+tests {
+  test("admin confirma y recibe HTTP 200", function() {
+    expect(res.status).to.equal(200);
+  });
+}

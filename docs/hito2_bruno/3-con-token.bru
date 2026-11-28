@@ -1,3 +1,19 @@
-meta { name: 3 · Listar con token type: http seq: 3 }
-get {{baseUrl}}/reservas
-auth: bearer {{adminToken}}
+meta {
+  name: 3 - Listar con token
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{baseUrl}}/reservas
+}
+
+headers {
+  Authorization: Bearer {{adminToken}}
+}
+
+tests {
+  test("lista reservas con HTTP 200", function() {
+    expect(res.status).to.equal(200);
+  });
+}
