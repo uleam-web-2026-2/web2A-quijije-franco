@@ -5,4 +5,4 @@
 === RUN   TestErrorAlGuardarNoEnviaAviso
 --- PASS: TestErrorAlGuardarNoEnviaAviso (0.00s)
 PASS
-ok  	github.com/uleam-web-2026-2/servA-quijije-franco/internal/reservas	0.100s
+ok  	github.com/uleam-web-2026-2/servA-quijije-franco/internal/reservas	0.037s

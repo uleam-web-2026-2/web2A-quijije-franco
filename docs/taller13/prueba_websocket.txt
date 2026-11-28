@@ -1,0 +1,15 @@
+=== RUN   TestWebSocketValidaSesionOrigenYNotificaSoloAlPropietario
+2026/11/27 23:02:57 GET /ws -> 401 (1.1577ms)
+    main_test.go:92: sin token: HTTP 401
+2026/11/27 23:02:57 GET /ws -> 403 (0s)
+    main_test.go:124: origen no permitido: HTTP 403
+2026/11/27 23:02:57 POST /reservas -> 201 (538.4µs)
+    main_test.go:159: origen permitido (propietario): HTTP 101
+2026/11/27 23:02:57 PATCH /reservas/1/estado -> 200 (0s)
+    main_test.go:204: aviso recibido solo por el propietario: {"tipo":"estado_cambiado","id":1,"estado":"cancelada"}
+    main_test.go:216: otra usuaria del mismo rol: sin aviso
+2026/11/27 23:02:58 GET /ws -> 101 (253.4213ms)
+2026/11/27 23:02:58 GET /ws -> 101 (255.6304ms)
+--- PASS: TestWebSocketValidaSesionOrigenYNotificaSoloAlPropietario (0.35s)
+PASS
+ok  	github.com/uleam-web-2026-2/servA-quijije-franco	0.447s

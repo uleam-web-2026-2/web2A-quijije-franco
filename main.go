@@ -2,6 +2,11 @@ package main
 
 import (
 	"context"
+	"log"
+	"net/http"
+	"os"
+	"time"
+
 	"github.com/go-chi/chi/v5"
 	"github.com/uleam-web-2026-2/servA-quijije-franco/internal/auth"
 	database "github.com/uleam-web-2026-2/servA-quijije-franco/internal/db"
@@ -9,12 +14,11 @@ import (
 	"github.com/uleam-web-2026-2/servA-quijije-franco/internal/middleware"
 	"github.com/uleam-web-2026-2/servA-quijije-franco/internal/reservas"
 	"github.com/uleam-web-2026-2/servA-quijije-franco/internal/respuesta"
+	"github.com/uleam-web-2026-2/servA-quijije-franco/internal/transporte"
 	"golang.org/x/crypto/bcrypt"
-	"log"
-	"net/http"
-	"os"
-	"time"
 )
+
+const originFront = "http://localhost:5173"
 
 func main() {
 	var repo reservas.Repositorio = reservas.NuevaMemoria()
@@ -41,7 +45,7 @@ func NewRouter() *chi.Mux {
 }
 func NewRouterWithRepo(repo reservas.Repositorio) *chi.Mux {
 	r := chi.NewRouter()
-	r.Use(middleware.Registro, middleware.Recuperacion)
+	r.Use(middleware.Registro, middleware.Recuperacion, middleware.CORS(originFront))
 	r.NotFound(func(w http.ResponseWriter, _ *http.Request) {
 		respuesta.Error(w, 404, "ruta_inexistente", "la ruta no existe")
 	})
@@ -53,11 +57,14 @@ func NewRouterWithRepo(repo reservas.Repositorio) *chi.Mux {
 	if p, ok := repo.(reservas.PagoRepositorio); ok {
 		pagos = p
 	}
-	h := httpapi.NewReservasHandler(reservas.Servicio{Repo: repo, Pagos: pagos})
+	avisos := transporte.NuevosAvisos(a, originFront)
+	servicio := reservas.Servicio{Repo: repo, Pagos: pagos, Avisos: avisos}
+	h := httpapi.NewReservasHandler(servicio)
 	ad, _ := bcrypt.GenerateFromPassword([]byte("admin-2026"), bcrypt.MinCost)
 	cl, _ := bcrypt.GenerateFromPassword([]byte("cliente-2026"), bcrypt.MinCost)
 	login := httpapi.LoginHandler{Auth: a, Accounts: map[string]httpapi.Account{"admin@reservas.local": {ID: 1, Password: string(ad), Rol: "admin"}, "cliente@reservas.local": {ID: 2, Password: string(cl), Rol: "cliente"}}}
 	r.Post("/login", login.Login)
+	r.Get("/ws", avisos.Conectar)
 	r.Group(func(p chi.Router) {
 		p.Use(a.Middleware)
 		p.Get("/reservas", h.Listar)

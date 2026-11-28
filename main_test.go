@@ -2,10 +2,21 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
+	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
+	"os"
+	"strings"
 	"testing"
+	"time"
+
+	"github.com/coder/websocket"
+	"github.com/uleam-web-2026-2/servA-quijije-franco/internal/auth"
+	"github.com/uleam-web-2026-2/servA-quijije-franco/internal/modelos"
 )
 
 func TestFlujoDemostracionReservas(t *testing.T) {
@@ -66,6 +77,150 @@ func TestFlujoDemostracionReservas(t *testing.T) {
 		t.Fatalf("prohibida: %d", got)
 	}
 }
+
+func TestWebSocketValidaSesionOrigenYNotificaSoloAlPropietario(t *testing.T) {
+	server := httptest.NewServer(NewRouter())
+	defer server.Close()
+	client := server.Client()
+
+	response, err := client.Get(server.URL + "/ws")
+	if err != nil {
+		t.Fatalf("GET /ws sin token: %v", err)
+	}
+	response.Body.Close()
+	if response.StatusCode != http.StatusUnauthorized {
+		t.Fatalf("sin token: se esperaba 401, obtuvo %d", response.StatusCode)
+	}
+	t.Logf("sin token: HTTP %d", response.StatusCode)
+
+	tokens := auth.New(os.Getenv("JWT_SECRET"))
+	ana, err := tokens.Token(2, modelos.RolCliente)
+	if err != nil {
+		t.Fatal(err)
+	}
+	eva, err := tokens.Token(3, modelos.RolCliente)
+	if err != nil {
+		t.Fatal(err)
+	}
+	luis, err := tokens.Token(1, modelos.RolAdmin)
+	if err != nil {
+		t.Fatal(err)
+	}
+	wsURL := "ws" + strings.TrimPrefix(server.URL, "http") + "/ws"
+	dial := func(token, origin string) (*websocket.Conn, *http.Response, error) {
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+		defer cancel()
+		header := make(http.Header)
+		header.Set("Origin", origin)
+		return websocket.Dial(ctx, wsURL+"?token="+url.QueryEscape(token), &websocket.DialOptions{HTTPHeader: header})
+	}
+
+	conn, badOriginResponse, err := dial(ana, "http://malicioso.example")
+	if err == nil {
+		conn.Close(websocket.StatusNormalClosure, "")
+		t.Fatal("se aceptó una conexión desde un origen no autorizado")
+	}
+	if badOriginResponse == nil || badOriginResponse.StatusCode != http.StatusForbidden {
+		t.Fatalf("origen inválido: se esperaba 403, respuesta=%v", badOriginResponse)
+	}
+	t.Logf("origen no permitido: HTTP %d", badOriginResponse.StatusCode)
+
+	createRequest, err := http.NewRequest(http.MethodPost, server.URL+"/reservas", strings.NewReader(`{"oferta_id":1,"inicio":"2030-10-15T19:00:00Z","fin":"2030-10-15T20:30:00Z","monto_acordado":35}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	createRequest.Header.Set("Authorization", "Bearer "+ana)
+	createResponse, err := client.Do(createRequest)
+	if err != nil {
+		t.Fatalf("crear reserva: %v", err)
+	}
+	defer createResponse.Body.Close()
+	if createResponse.StatusCode != http.StatusCreated {
+		t.Fatalf("crear reserva: se esperaba 201, obtuvo %d", createResponse.StatusCode)
+	}
+	var created struct {
+		Datos struct {
+			ID uint `json:"reserva_id"`
+		} `json:"datos"`
+	}
+	if err := json.NewDecoder(createResponse.Body).Decode(&created); err != nil {
+		t.Fatalf("leer reserva creada: %v", err)
+	}
+	if created.Datos.ID == 0 {
+		t.Fatal("la respuesta no incluyó el ID de la reserva")
+	}
+
+	ownerConn, ownerResponse, err := dial(ana, originFront)
+	if err != nil {
+		t.Fatalf("conectar al WebSocket del propietario: %v", err)
+	}
+	defer ownerConn.Close(websocket.StatusNormalClosure, "")
+	if ownerResponse.StatusCode != http.StatusSwitchingProtocols {
+		t.Fatalf("con propietario: se esperaba 101, obtuvo %d", ownerResponse.StatusCode)
+	}
+	t.Logf("origen permitido (propietario): HTTP %d", ownerResponse.StatusCode)
+
+	otherConn, otherResponse, err := dial(eva, originFront)
+	if err != nil {
+		t.Fatalf("conectar al WebSocket de otra cliente: %v", err)
+	}
+	defer otherConn.Close(websocket.StatusNormalClosure, "")
+	if otherResponse.StatusCode != http.StatusSwitchingProtocols {
+		t.Fatalf("con otra usuaria: se esperaba 101, obtuvo %d", otherResponse.StatusCode)
+	}
+
+	changeRequest, err := http.NewRequest(http.MethodPatch, fmt.Sprintf("%s/reservas/%d/estado", server.URL, created.Datos.ID), strings.NewReader(`{"estado":"cancelada"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	changeRequest.Header.Set("Authorization", "Bearer "+luis)
+	changeResponse, err := client.Do(changeRequest)
+	if err != nil {
+		t.Fatalf("cambiar estado: %v", err)
+	}
+	changeResponse.Body.Close()
+	if changeResponse.StatusCode != http.StatusOK {
+		t.Fatalf("cambiar estado: se esperaba 200, obtuvo %d", changeResponse.StatusCode)
+	}
+
+	readCtx, cancelRead := context.WithTimeout(context.Background(), 2*time.Second)
+	messageType, payload, err := ownerConn.Read(readCtx)
+	cancelRead()
+	if err != nil {
+		t.Fatalf("el propietario no recibió el aviso: %v", err)
+	}
+	if messageType != websocket.MessageText {
+		t.Fatalf("se esperaba un mensaje de texto, obtuvo %v", messageType)
+	}
+	var aviso struct {
+		Tipo   string `json:"tipo"`
+		ID     uint   `json:"id"`
+		Estado string `json:"estado"`
+	}
+	if err := json.Unmarshal(payload, &aviso); err != nil {
+		t.Fatalf("aviso inválido: %v", err)
+	}
+	if aviso.Tipo != "estado_cambiado" || aviso.ID != created.Datos.ID || aviso.Estado != modelos.ReservaCancelada {
+		t.Fatalf("aviso inesperado: %+v", aviso)
+	}
+	t.Logf("aviso recibido solo por el propietario: %s", payload)
+
+	start := time.Now()
+	noNoticeCtx, cancelNoNotice := context.WithTimeout(context.Background(), 250*time.Millisecond)
+	_, _, err = otherConn.Read(noNoticeCtx)
+	cancelNoNotice()
+	if err == nil {
+		t.Fatal("la otra usuaria del mismo rol recibió un aviso ajeno")
+	}
+	if !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("la conexión de la otra usuaria terminó inesperadamente: %v", err)
+	}
+	if time.Since(start) < 150*time.Millisecond {
+		t.Fatalf("la conexión de la otra usuaria se cerró antes de comprobar que no recibió aviso: %v", err)
+	}
+	t.Log("otra usuaria del mismo rol: sin aviso")
+}
+
 func itoa(v uint) string {
 	if v == 0 {
 		return "0"

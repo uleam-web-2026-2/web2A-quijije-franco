@@ -42,6 +42,17 @@ paths:
       parameters: [{$ref: '#/components/parameters/id'}]
       requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/CambioEstado'}}}}
       responses: {'200': {description: Actualizada}, '401': {description: Sin token}, '403': {description: Rol no autorizado}, '422': {description: Transición prohibida o Pago no verificado}}
+  /ws:
+    get:
+      operationId: conectarAvisos
+      summary: Abrir conexión WebSocket autenticada para avisos
+      security: []
+      parameters:
+        - {name: token, in: query, required: true, schema: {type: string}, description: Token JWT obtenido en /login}
+      responses:
+        '101': {description: Conexión WebSocket establecida}
+        '401': {description: Token ausente o inválido}
+        '403': {description: Origen no permitido}
   /solicitudes:
     get: {operationId: listarSolicitudes, summary: Listar solicitudes (plan), security: [{bearerAuth: []}], responses: {'200': {description: Plan}, '401': {description: Sin token}}}
     post: {operationId: crearSolicitud, summary: Crear solicitud (plan), security: [{bearerAuth: []}], responses: {'201': {description: Plan}, '401': {description: Sin token}, '403': {description: Rol no autorizado}, '422': {description: Datos inválidos}}}

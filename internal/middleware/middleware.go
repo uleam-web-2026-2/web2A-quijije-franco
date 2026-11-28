@@ -19,6 +19,10 @@ func (g *grabador) WriteHeader(codigo int) {
 	g.ResponseWriter.WriteHeader(codigo)
 }
 
+func (g *grabador) Unwrap() http.ResponseWriter {
+	return g.ResponseWriter
+}
+
 // Middleware de Registro (Logging)
 func Registro(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
