@@ -10,6 +10,7 @@ import (
 
 	"github.com/coder/websocket"
 	"github.com/uleam-web-2026-2/servA-quijije-franco/internal/auth"
+	"github.com/uleam-web-2026-2/servA-quijije-franco/internal/modelos"
 	"github.com/uleam-web-2026-2/servA-quijije-franco/internal/reservas"
 	"github.com/uleam-web-2026-2/servA-quijije-franco/internal/respuesta"
 )
@@ -18,14 +19,14 @@ const colaAvisos = 16
 
 type Avisos struct {
 	mu      sync.RWMutex
-	canales map[uint]map[chan reservas.Aviso]struct{}
+	canales map[uint]map[chan reservas.Aviso]string
 	tokens  *auth.Service
 	origen  string
 }
 
 func NuevosAvisos(tokens *auth.Service, origen string) *Avisos {
 	return &Avisos{
-		canales: make(map[uint]map[chan reservas.Aviso]struct{}),
+		canales: make(map[uint]map[chan reservas.Aviso]string),
 		tokens:  tokens,
 		origen:  origen,
 	}
@@ -39,6 +40,26 @@ func (a *Avisos) Enviar(usuarioID uint, aviso reservas.Aviso) {
 		case canal <- aviso:
 		default:
 			log.Printf("cola de avisos llena para el usuario %d; se descarta un aviso", usuarioID)
+		}
+	}
+}
+
+func (a *Avisos) Publicar(aviso reservas.Aviso, excluirUsuarioID uint) {
+	a.mu.RLock()
+	defer a.mu.RUnlock()
+	for usuarioID, conexiones := range a.canales {
+		if usuarioID == excluirUsuarioID {
+			continue
+		}
+		for canal, rol := range conexiones {
+			if rol != modelos.RolAdmin {
+				continue
+			}
+			select {
+			case canal <- aviso:
+			default:
+				log.Printf("cola de avisos llena para el usuario %d; se descarta un aviso", usuarioID)
+			}
 		}
 	}
 }
@@ -57,7 +78,7 @@ func (a *Avisos) Conectar(w http.ResponseWriter, r *http.Request) {
 	defer conn.Close(websocket.StatusNormalClosure, "")
 
 	canal := make(chan reservas.Aviso, colaAvisos)
-	a.suscribir(claims.UsuarioID, canal)
+	a.suscribir(claims.UsuarioID, claims.Rol, canal)
 	defer a.desuscribir(claims.UsuarioID, canal)
 
 	ctx := conn.CloseRead(context.Background())
@@ -82,13 +103,13 @@ func (a *Avisos) Conectar(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func (a *Avisos) suscribir(usuarioID uint, canal chan reservas.Aviso) {
+func (a *Avisos) suscribir(usuarioID uint, rol string, canal chan reservas.Aviso) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	if a.canales[usuarioID] == nil {
-		a.canales[usuarioID] = make(map[chan reservas.Aviso]struct{})
+		a.canales[usuarioID] = make(map[chan reservas.Aviso]string)
 	}
-	a.canales[usuarioID][canal] = struct{}{}
+	a.canales[usuarioID][canal] = rol
 }
 
 func (a *Avisos) desuscribir(usuarioID uint, canal chan reservas.Aviso) {

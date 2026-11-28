@@ -23,11 +23,27 @@ type Aviso struct {
 }
 type Avisador interface {
 	Enviar(usuarioID uint, aviso Aviso)
+	Publicar(aviso Aviso, excluirUsuarioID uint)
 }
 type Servicio struct {
 	Repo   Repositorio
 	Pagos  PagoRepositorio
 	Avisos Avisador
+}
+
+func (s Servicio) Crear(r modelos.Reserva, pago modelos.Pago, creadorID uint) (modelos.Reserva, error) {
+	r, err := s.Repo.Guardar(r)
+	if err != nil {
+		return r, err
+	}
+	s.Repo.RegistrarPropietario(r.ID, creadorID)
+	if s.Pagos != nil {
+		s.Pagos.GuardarPago(pago)
+	}
+	if s.Avisos != nil {
+		s.Avisos.Publicar(Aviso{Tipo: "reserva_nueva", ID: r.ID, Estado: r.Estado}, creadorID)
+	}
+	return r, nil
 }
 
 func (s Servicio) Listar() []modelos.Reserva { return s.Repo.Listar() }

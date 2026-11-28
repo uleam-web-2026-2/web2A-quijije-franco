@@ -228,6 +228,116 @@ func TestWebSocketValidaSesionOrigenYNotificaSoloAlPropietario(t *testing.T) {
 	t.Log("otra cliente del mismo rol: sin aviso")
 }
 
+func TestWebSocketAvisaAAdministradoresAlCrearReservaYExcluyeAlCreador(t *testing.T) {
+	server := httptest.NewServer(NewRouter())
+	defer server.Close()
+	tokens := auth.New(os.Getenv("JWT_SECRET"))
+	wsURL := "ws" + strings.TrimPrefix(server.URL, "http") + "/ws"
+
+	connect := func(usuarioID uint, rol string) *websocket.Conn {
+		t.Helper()
+		token, err := tokens.Token(usuarioID, rol)
+		if err != nil {
+			t.Fatal(err)
+		}
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+		defer cancel()
+		header := make(http.Header)
+		header.Set("Origin", originFront)
+		conn, response, err := websocket.Dial(ctx, wsURL+"?token="+url.QueryEscape(token), &websocket.DialOptions{HTTPHeader: header})
+		if err != nil {
+			t.Fatalf("conectar usuario %d (%s): %v", usuarioID, rol, err)
+		}
+		if response.StatusCode != http.StatusSwitchingProtocols {
+			conn.Close(websocket.StatusNormalClosure, "")
+			t.Fatalf("usuario %d: se esperaba 101, obtuvo %d", usuarioID, response.StatusCode)
+		}
+		return conn
+	}
+
+	adminUno := connect(1, modelos.RolAdmin)
+	defer adminUno.Close(websocket.StatusNormalClosure, "")
+	adminDos := connect(6, modelos.RolAdmin)
+	defer adminDos.Close(websocket.StatusNormalClosure, "")
+	creador := connect(2, modelos.RolCliente)
+	defer creador.Close(websocket.StatusNormalClosure, "")
+	otroCliente := connect(4, modelos.RolCliente)
+	defer otroCliente.Close(websocket.StatusNormalClosure, "")
+
+	creatorToken, err := tokens.Token(2, modelos.RolCliente)
+	if err != nil {
+		t.Fatal(err)
+	}
+	createRequest, err := http.NewRequest(http.MethodPost, server.URL+"/reservas", strings.NewReader(`{"oferta_id":1,"inicio":"2030-10-15T19:00:00Z","fin":"2030-10-15T20:30:00Z","monto_acordado":35}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	createRequest.Header.Set("Authorization", "Bearer "+creatorToken)
+	createResponse, err := server.Client().Do(createRequest)
+	if err != nil {
+		t.Fatalf("crear reserva: %v", err)
+	}
+	defer createResponse.Body.Close()
+	if createResponse.StatusCode != http.StatusCreated {
+		t.Fatalf("crear reserva: se esperaba 201, obtuvo %d", createResponse.StatusCode)
+	}
+	var created struct {
+		Datos struct {
+			ID uint `json:"reserva_id"`
+		} `json:"datos"`
+	}
+	if err := json.NewDecoder(createResponse.Body).Decode(&created); err != nil {
+		t.Fatalf("leer reserva creada: %v", err)
+	}
+	if created.Datos.ID == 0 {
+		t.Fatal("la respuesta no incluyó el ID de la reserva")
+	}
+	t.Logf("crear reserva como cliente: HTTP %d", createResponse.StatusCode)
+
+	readNotice := func(conn *websocket.Conn, name string) {
+		t.Helper()
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+		defer cancel()
+		messageType, payload, err := conn.Read(ctx)
+		if err != nil {
+			t.Fatalf("%s no recibió el aviso: %v", name, err)
+		}
+		if messageType != websocket.MessageText {
+			t.Fatalf("%s: se esperaba un mensaje de texto, obtuvo %v", name, messageType)
+		}
+		var notice struct {
+			Tipo   string `json:"tipo"`
+			ID     uint   `json:"id"`
+			Estado string `json:"estado"`
+		}
+		if err := json.Unmarshal(payload, &notice); err != nil {
+			t.Fatalf("%s recibió un aviso inválido: %v", name, err)
+		}
+		if notice.Tipo != "reserva_nueva" || notice.ID != created.Datos.ID || notice.Estado != modelos.ReservaPendiente {
+			t.Fatalf("%s recibió un aviso inesperado: %+v", name, notice)
+		}
+		t.Logf("%s recibió reserva_nueva para reserva %d", name, notice.ID)
+	}
+	readNotice(adminUno, "administrador 1")
+	readNotice(adminDos, "administrador 2")
+
+	assertNoNotice := func(conn *websocket.Conn, name string) {
+		t.Helper()
+		ctx, cancel := context.WithTimeout(context.Background(), 250*time.Millisecond)
+		defer cancel()
+		_, _, err := conn.Read(ctx)
+		if err == nil {
+			t.Fatalf("%s recibió indebidamente el aviso de creación", name)
+		}
+		if !errors.Is(err, context.DeadlineExceeded) {
+			t.Fatalf("%s terminó inesperadamente: %v", name, err)
+		}
+		t.Logf("%s: sin aviso de creación", name)
+	}
+	assertNoNotice(creador, "creador")
+	assertNoNotice(otroCliente, "otro cliente")
+}
+
 func itoa(v uint) string {
 	if v == 0 {
 		return "0"

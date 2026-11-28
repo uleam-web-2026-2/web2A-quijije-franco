@@ -59,14 +59,16 @@ func (h *ReservasHandler) Crear(w http.ResponseWriter, r *http.Request) {
 	x.EstadoLiquidacion = "pendiente"
 	x.ComisionApp = x.MontoAcordado * 0.10
 	x.MontoProveedor = x.MontoAcordado - x.ComisionApp
-	x, e := h.Service.Repo.Guardar(x)
+	x, e := h.Service.Crear(x, modelos.Pago{
+		OfertaID:       x.OfertaID,
+		Monto:          x.MontoAcordado,
+		URLComprobante: in.PagoURL,
+		Estado:         estadoPago,
+		FechaPago:      time.Now(),
+	}, c.UsuarioID)
 	if e != nil {
 		respuesta.Error(w, 500, "error_interno", "no se pudo guardar la reserva")
 		return
-	}
-	h.Service.Repo.RegistrarPropietario(x.ID, c.UsuarioID)
-	if h.Service.Pagos != nil {
-		h.Service.Pagos.GuardarPago(modelos.Pago{OfertaID: x.OfertaID, Monto: x.MontoAcordado, URLComprobante: in.PagoURL, Estado: estadoPago, FechaPago: time.Now()})
 	}
 	respuesta.Exito(w, 201, x)
 }

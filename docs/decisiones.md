@@ -47,3 +47,7 @@ Los avisos de cambio de estado se dirigen al `usuario_id` propietario, obtenido 
 ### D3 · Autenticación del WebSocket
 
 `/ws` se registra fuera del middleware Bearer HTTP porque el navegador no puede añadir ese encabezado al handshake. `Avisos.Conectar` valida el JWT de la query antes de `websocket.Accept` y acepta únicamente `http://localhost:5173`. El middleware de registro guarda la ruta, no la query, para no filtrar tokens; aun así, un JWT copiado de la URL puede reutilizarse hasta su expiración (ocho horas), por lo que la demo no debe compartirlo y una producción debería usar credenciales WebSocket de menor duración.
+
+### D4 · Rol y alcance de los avisos
+
+`Avisos.Conectar` conserva el rol de los claims del JWT validado en cada conexión. Al crear una reserva, `Servicio` publica un evento genérico después de guardarla y registrar al propietario; el transporte lo entrega únicamente a conexiones con rol `admin`, excepto a todas las conexiones del usuario creador. El servicio no conoce WebSocket ni decide qué rol recibe la difusión. Los avisos `estado_cambiado` siguen dirigiéndose solo al propietario mediante `Enviar`.

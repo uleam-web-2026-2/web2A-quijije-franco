@@ -9,10 +9,13 @@ import (
 )
 
 type avisadorRegistro struct {
-	repo           Repositorio
-	destinos       []uint
-	avisos         []Aviso
-	estadoGuardado bool
+	repo                Repositorio
+	destinos            []uint
+	avisos              []Aviso
+	publicados          []Aviso
+	excluidos           []uint
+	estadoGuardado      bool
+	publicacionGuardada bool
 }
 
 type repoConErrorGuardar struct {
@@ -29,6 +32,14 @@ func (a *avisadorRegistro) Enviar(usuarioID uint, aviso Aviso) {
 	a.avisos = append(a.avisos, aviso)
 	reserva, ok := a.repo.Obtener(aviso.ID)
 	a.estadoGuardado = ok && reserva.Estado == aviso.Estado
+}
+
+func (a *avisadorRegistro) Publicar(aviso Aviso, excluirUsuarioID uint) {
+	a.publicados = append(a.publicados, aviso)
+	a.excluidos = append(a.excluidos, excluirUsuarioID)
+	reserva, ok := a.repo.Obtener(aviso.ID)
+	propietario, tienePropietario, _ := a.repo.PropietarioID(aviso.ID)
+	a.publicacionGuardada = ok && reserva.Estado == aviso.Estado && tienePropietario && propietario == excluirUsuarioID
 }
 
 func TestTransicionProhibidaCompletadaACancelada(t *testing.T) {
@@ -69,6 +80,31 @@ func TestCambiarEstadoAvisaAlPropietarioDespuesDeGuardar(t *testing.T) {
 	}
 }
 
+func TestCrearPublicaEventoDespuesDeGuardarYExcluyeAlCreador(t *testing.T) {
+	repo := NuevaMemoria()
+	aviso := &avisadorRegistro{repo: repo}
+	servicio := Servicio{Repo: repo, Pagos: repo, Avisos: aviso}
+	creadorID := uint(7)
+	reserva, err := servicio.Crear(modelos.Reserva{
+		OfertaID: 30,
+		Estado:   modelos.ReservaPendiente,
+		Inicio:   time.Now().Add(time.Hour),
+		Fin:      time.Now().Add(2 * time.Hour),
+	}, modelos.Pago{OfertaID: 30, Estado: "pendiente"}, creadorID)
+	if err != nil {
+		t.Fatalf("no se pudo crear la reserva: %v", err)
+	}
+	if len(aviso.publicados) != 1 || aviso.publicados[0] != (Aviso{Tipo: "reserva_nueva", ID: reserva.ID, Estado: modelos.ReservaPendiente}) {
+		t.Fatalf("evento de creación inesperado: %+v", aviso.publicados)
+	}
+	if len(aviso.excluidos) != 1 || aviso.excluidos[0] != creadorID {
+		t.Fatalf("se esperaba excluir al creador %d, exclusiones=%v", creadorID, aviso.excluidos)
+	}
+	if !aviso.publicacionGuardada {
+		t.Fatal("el evento se publicó antes de guardar la reserva y registrar al propietario")
+	}
+}
+
 func TestTransicionFallidaNoEnviaAviso(t *testing.T) {
 	repo := NuevaMemoria()
 	aviso := &avisadorRegistro{repo: repo}
@@ -84,6 +120,25 @@ func TestTransicionFallidaNoEnviaAviso(t *testing.T) {
 	}
 	if len(aviso.avisos) != 0 {
 		t.Fatalf("no se debe avisar cuando falla la transición: %+v", aviso.avisos)
+	}
+}
+
+func TestErrorAlGuardarNoPublicaReservaNueva(t *testing.T) {
+	memoria := NuevaMemoria()
+	errorGuardado := errors.New("fallo de persistencia")
+	aviso := &avisadorRegistro{repo: memoria}
+	servicio := Servicio{
+		Repo:   repoConErrorGuardar{Repositorio: memoria, err: errorGuardado},
+		Pagos:  memoria,
+		Avisos: aviso,
+	}
+
+	_, err := servicio.Crear(modelos.Reserva{Estado: modelos.ReservaPendiente}, modelos.Pago{}, 7)
+	if !errors.Is(err, errorGuardado) {
+		t.Fatalf("se esperaba el error de persistencia, obtuvo %v", err)
+	}
+	if len(aviso.publicados) != 0 {
+		t.Fatalf("no se debe publicar si falla el guardado: %+v", aviso.publicados)
 	}
 }
 

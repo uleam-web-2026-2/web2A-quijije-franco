@@ -1,0 +1,15 @@
+Prueba de integración del reto: administradores reciben reserva_nueva y se excluye al creador.
+
+Comando: go test . -run '^TestWebSocketAvisaAAdministradoresAlCrearReservaYExcluyeAlCreador$' -count=1 -v
+
+Salida observada:
+
+=== RUN   TestWebSocketAvisaAAdministradoresAlCrearReservaYExcluyeAlCreador
+POST /reservas -> 201
+crear reserva como cliente: HTTP 201
+administrador 1 recibió reserva_nueva para reserva 1
+administrador 2 recibió reserva_nueva para reserva 1
+creador: sin aviso de creación
+otro cliente: sin aviso de creación
+--- PASS: TestWebSocketAvisaAAdministradoresAlCrearReservaYExcluyeAlCreador (0.62s)
+PASS
