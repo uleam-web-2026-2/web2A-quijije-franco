@@ -10,6 +10,7 @@ type Repositorio interface {
 	Obtener(uint) (modelos.Reserva, bool)
 	Guardar(modelos.Reserva) modelos.Reserva
 	RegistrarPropietario(reservaID, usuarioID uint)
+	PropietarioID(reservaID uint) (uint, bool)
 	EsPropietario(reservaID, usuarioID uint) bool
 }
 type PagoRepositorio interface {
@@ -56,6 +57,12 @@ func (m *Memoria) RegistrarPropietario(reservaID, usuarioID uint) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.owners[reservaID] = usuarioID
+}
+func (m *Memoria) PropietarioID(reservaID uint) (uint, bool) {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	usuarioID, ok := m.owners[reservaID]
+	return usuarioID, ok
 }
 func (m *Memoria) EsPropietario(reservaID, usuarioID uint) bool {
 	m.mu.RLock()

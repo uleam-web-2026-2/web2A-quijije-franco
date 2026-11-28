@@ -41,6 +41,11 @@ func (r SQLRepositorio) Guardar(x modelos.Reserva) modelos.Reserva {
 	return x
 }
 func (r SQLRepositorio) RegistrarPropietario(_, _ uint) {}
+func (r SQLRepositorio) PropietarioID(reservaID uint) (uint, bool) {
+	var usuarioID uint
+	err := r.DB.QueryRowContext(context.Background(), `SELECT c.usuario_id FROM reservas r JOIN ofertas o ON o.oferta_id=r.oferta_id JOIN solicitudes s ON s.solicitud_id=o.solicitud_id JOIN clientes c ON c.cliente_id=s.cliente_id WHERE r.reserva_id=$1`, reservaID).Scan(&usuarioID)
+	return usuarioID, err == nil
+}
 func (r SQLRepositorio) EsPropietario(reservaID, usuarioID uint) bool {
 	var ok bool
 	_ = r.DB.QueryRowContext(context.Background(), `SELECT EXISTS(SELECT 1 FROM reservas r JOIN ofertas o ON o.oferta_id=r.oferta_id JOIN solicitudes s ON s.solicitud_id=o.solicitud_id JOIN clientes c ON c.cliente_id=s.cliente_id WHERE r.reserva_id=$1 AND c.usuario_id=$2)`, reservaID, usuarioID).Scan(&ok)

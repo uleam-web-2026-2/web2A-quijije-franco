@@ -16,9 +16,18 @@ type Actor struct {
 	UsuarioID uint
 	Rol       string
 }
+type Aviso struct {
+	Tipo   string `json:"tipo"`
+	ID     uint   `json:"id"`
+	Estado string `json:"estado"`
+}
+type Avisador interface {
+	Enviar(usuarioID uint, aviso Aviso)
+}
 type Servicio struct {
-	Repo  Repositorio
-	Pagos PagoRepositorio
+	Repo   Repositorio
+	Pagos  PagoRepositorio
+	Avisos Avisador
 }
 
 func (s Servicio) Listar() []modelos.Reserva { return s.Repo.Listar() }
@@ -58,7 +67,12 @@ func (s Servicio) CambiarEstado(id uint, destino string, ahora time.Time, actor 
 		return r, e
 	}
 	r.Estado = destino
-	return s.Repo.Guardar(r), nil
+	duenoID, tieneDueno := s.Repo.PropietarioID(r.ID)
+	r = s.Repo.Guardar(r)
+	if tieneDueno && s.Avisos != nil {
+		s.Avisos.Enviar(duenoID, Aviso{Tipo: "estado_cambiado", ID: r.ID, Estado: r.Estado})
+	}
+	return r, nil
 }
 
 func (s Servicio) CompletarVencidas(ahora time.Time) int {

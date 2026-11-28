@@ -6,10 +6,67 @@ import (
 	"time"
 )
 
+type avisadorRegistro struct {
+	repo           Repositorio
+	destinos       []uint
+	avisos         []Aviso
+	estadoGuardado bool
+}
+
+func (a *avisadorRegistro) Enviar(usuarioID uint, aviso Aviso) {
+	a.destinos = append(a.destinos, usuarioID)
+	a.avisos = append(a.avisos, aviso)
+	reserva, ok := a.repo.Obtener(aviso.ID)
+	a.estadoGuardado = ok && reserva.Estado == aviso.Estado
+}
+
 func TestTransicionProhibidaCompletadaACancelada(t *testing.T) {
 	r := modelos.Reserva{Estado: modelos.ReservaCompletada, Inicio: time.Now().Add(-time.Hour)}
 	if Transicionar(r, modelos.ReservaCancelada, time.Now()) != ErrTransicion {
 		t.Fatal("una reserva completada no puede cancelarse")
+	}
+}
+
+func TestCambiarEstadoAvisaAlPropietarioDespuesDeGuardar(t *testing.T) {
+	repo := NuevaMemoria()
+	aviso := &avisadorRegistro{repo: repo}
+	servicio := Servicio{Repo: repo, Pagos: repo, Avisos: aviso}
+	reserva := repo.Guardar(modelos.Reserva{
+		OfertaID: 30,
+		Estado:   modelos.ReservaPendiente,
+		Inicio:   time.Now().Add(time.Hour),
+		Fin:      time.Now().Add(2 * time.Hour),
+	})
+	repo.RegistrarPropietario(reserva.ID, 7)
+	repo.GuardarPago(modelos.Pago{OfertaID: reserva.OfertaID, Estado: "verificado"})
+
+	_, err := servicio.CambiarEstado(reserva.ID, modelos.ReservaConfirmada, time.Now(), Actor{UsuarioID: 1, Rol: modelos.RolAdmin})
+	if err != nil {
+		t.Fatalf("no se pudo cambiar el estado: %v", err)
+	}
+	if len(aviso.avisos) != 1 || aviso.destinos[0] != 7 {
+		t.Fatalf("se esperaba un aviso dirigido al propietario 7; destinos=%v avisos=%v", aviso.destinos, aviso.avisos)
+	}
+	if aviso.avisos[0] != (Aviso{Tipo: "estado_cambiado", ID: reserva.ID, Estado: modelos.ReservaConfirmada}) {
+		t.Fatalf("contenido del aviso inesperado: %+v", aviso.avisos[0])
+	}
+	if !aviso.estadoGuardado {
+		t.Fatal("el aviso se envió antes de guardar el nuevo estado")
+	}
+}
+
+func TestTransicionFallidaNoEnviaAviso(t *testing.T) {
+	repo := NuevaMemoria()
+	aviso := &avisadorRegistro{repo: repo}
+	servicio := Servicio{Repo: repo, Avisos: aviso}
+	reserva := repo.Guardar(modelos.Reserva{Estado: modelos.ReservaPendiente})
+	repo.RegistrarPropietario(reserva.ID, 7)
+
+	if _, err := servicio.CambiarEstado(reserva.ID, modelos.ReservaCompletada, time.Now(), Actor{Rol: "system"}); err != ErrTransicion {
+		t.Fatalf("se esperaba transición prohibida, obtuvo %v", err)
+	}
+	if len(aviso.avisos) != 0 {
+		t.Fatalf("no se debe avisar cuando falla la transición: %+v", aviso.avisos)
 	}
 }
 func TestTransicionConfirmadaACompletada(t *testing.T) {
