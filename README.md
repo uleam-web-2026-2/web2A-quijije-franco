@@ -15,6 +15,35 @@ go run .
 
 Si se define `DATABASE_URL`, el arranque conecta a PostgreSQL y aplica de forma idempotente [001_init.sql](internal/db/migrations/001_init.sql), sin eliminar datos.
 
+## Demo de avisos del navegador · Semana 13
+
+En una terminal, inicia la API con `JWT_SECRET` configurado:
+
+```powershell
+$bytes = New-Object byte[] 32
+[Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+$env:JWT_SECRET = [Convert]::ToBase64String($bytes)
+go run .
+```
+
+En otra terminal, sirve la página estática:
+
+```powershell
+Set-Location fase3\pagina
+go run servidor.go
+```
+
+Abre `http://localhost:5173` y conecta las dos sesiones. Cuentas de demostración:
+
+| Cuenta | Rol | Contraseña |
+|---|---|---|
+| `admin@reservas.local` | admin | `admin-2026` |
+| `ana@reservas.local` | cliente | `ana-2026` |
+| `eva@reservas.local` | cliente | `eva-2026` |
+| `cliente@reservas.local` | cliente | `cliente-2026` |
+
+La demo mantiene los JWT solo en memoria; no los guarda ni los muestra. La API permite el origen exacto `http://localhost:5173`.
+
 ## Verificaciones
 
 ```powershell

@@ -62,7 +62,14 @@ func NewRouterWithRepo(repo reservas.Repositorio) *chi.Mux {
 	h := httpapi.NewReservasHandler(servicio)
 	ad, _ := bcrypt.GenerateFromPassword([]byte("admin-2026"), bcrypt.MinCost)
 	cl, _ := bcrypt.GenerateFromPassword([]byte("cliente-2026"), bcrypt.MinCost)
-	login := httpapi.LoginHandler{Auth: a, Accounts: map[string]httpapi.Account{"admin@reservas.local": {ID: 1, Password: string(ad), Rol: "admin"}, "cliente@reservas.local": {ID: 2, Password: string(cl), Rol: "cliente"}}}
+	ana, _ := bcrypt.GenerateFromPassword([]byte("ana-2026"), bcrypt.MinCost)
+	eva, _ := bcrypt.GenerateFromPassword([]byte("eva-2026"), bcrypt.MinCost)
+	login := httpapi.LoginHandler{Auth: a, Accounts: map[string]httpapi.Account{
+		"admin@reservas.local":   {ID: 1, Password: string(ad), Rol: "admin"},
+		"cliente@reservas.local": {ID: 5, Password: string(cl), Rol: "cliente"},
+		"ana@reservas.local":     {ID: 2, Password: string(ana), Rol: "cliente"},
+		"eva@reservas.local":     {ID: 4, Password: string(eva), Rol: "cliente"},
+	}}
 	r.Post("/login", login.Login)
 	r.Get("/ws", avisos.Conectar)
 	r.Group(func(p chi.Router) {

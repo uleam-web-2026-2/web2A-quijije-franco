@@ -1,0 +1,12 @@
+# Salida del servidor durante la demostración del navegador
+# Registro oculta intencionalmente la query de /ws para no guardar JWT.
+2026/11/27 23:47:25 API de reservas deportivas en :8080
+2026/11/27 23:47:46 OPTIONS /login -> 204 (0s)
+2026/11/27 23:47:46 POST /login -> 200 (22.2239ms)
+2026/11/27 23:47:46 POST /login -> 200 (1.529ms)
+2026/11/27 23:48:12 POST /login -> 200 (515.4166ms)
+2026/11/27 23:48:14 POST /login -> 200 (1.6034ms)
+2026/11/27 23:48:14 POST /reservas -> 201 (4.5492ms)
+2026/11/27 23:48:14 PATCH /reservas/1/estado -> 200 (508.5µs)
+2026/11/27 23:48:35 GET /ws -> 101 (48.4921793s)
+2026/11/27 23:48:35 GET /ws -> 101 (48.4671609s)

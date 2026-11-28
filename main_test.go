@@ -45,6 +45,13 @@ func TestFlujoDemostracionReservas(t *testing.T) {
 	}
 	admin := login("admin@reservas.local", "admin-2026")
 	cliente := login("cliente@reservas.local", "cliente-2026")
+	listRequest := httptest.NewRequest(http.MethodGet, "/reservas", nil)
+	listRequest.Header.Set("Authorization", "Bearer "+admin)
+	listResponse := httptest.NewRecorder()
+	r.ServeHTTP(listResponse, listRequest)
+	if listResponse.Code != http.StatusOK {
+		t.Fatalf("listar con token: %d", listResponse.Code)
+	}
 	body := bytes.NewBufferString(`{"oferta_id":1,"inicio":"2030-10-15T19:00:00Z","fin":"2030-10-15T20:30:00Z","monto_acordado":35,"pago_estado":"verificado","pago_url":"demo://comprobante"}`)
 	q := httptest.NewRequest(http.MethodPost, "/reservas", body)
 	q.Header.Set("Authorization", "Bearer "+admin)
@@ -98,7 +105,7 @@ func TestWebSocketValidaSesionOrigenYNotificaSoloAlPropietario(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	eva, err := tokens.Token(3, modelos.RolCliente)
+	eva, err := tokens.Token(4, modelos.RolCliente)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -166,7 +173,7 @@ func TestWebSocketValidaSesionOrigenYNotificaSoloAlPropietario(t *testing.T) {
 	}
 	defer otherConn.Close(websocket.StatusNormalClosure, "")
 	if otherResponse.StatusCode != http.StatusSwitchingProtocols {
-		t.Fatalf("con otra usuaria: se esperaba 101, obtuvo %d", otherResponse.StatusCode)
+		t.Fatalf("con otra cliente: se esperaba 101, obtuvo %d", otherResponse.StatusCode)
 	}
 
 	changeRequest, err := http.NewRequest(http.MethodPatch, fmt.Sprintf("%s/reservas/%d/estado", server.URL, created.Datos.ID), strings.NewReader(`{"estado":"cancelada"}`))
@@ -213,12 +220,12 @@ func TestWebSocketValidaSesionOrigenYNotificaSoloAlPropietario(t *testing.T) {
 		t.Fatal("la otra usuaria del mismo rol recibió un aviso ajeno")
 	}
 	if !errors.Is(err, context.DeadlineExceeded) {
-		t.Fatalf("la conexión de la otra usuaria terminó inesperadamente: %v", err)
+		t.Fatalf("la conexión de la otra cliente terminó inesperadamente: %v", err)
 	}
 	if time.Since(start) < 150*time.Millisecond {
-		t.Fatalf("la conexión de la otra usuaria se cerró antes de comprobar que no recibió aviso: %v", err)
+		t.Fatalf("la conexión de la otra cliente se cerró antes de comprobar que no recibió aviso: %v", err)
 	}
-	t.Log("otra usuaria del mismo rol: sin aviso")
+	t.Log("otra cliente del mismo rol: sin aviso")
 }
 
 func itoa(v uint) string {

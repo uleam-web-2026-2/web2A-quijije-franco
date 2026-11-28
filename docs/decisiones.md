@@ -33,3 +33,17 @@ La comisión se calcula al crear la reserva como 10% del monto acordado y el pro
 La ficha conserva las diez entidades y sus relaciones. Se documenta aquí, y debe mantenerse también en la sección 7 de la ficha, que Reserva es la entidad principal demostrada porque es la entidad con máquina de estados; Solicitud y Oferta permanecen como flujo de negocio y sus endpoints no implementados están marcados `(plan)`. Esta elección no elimina Solicitud, Oferta ni Pago.
 
 El cambio de Reserva a `confirmada` no es solo una autorización de rol: el servicio consulta Pago por `oferta_id` y exige `estado = verificado`. Las rutas heredadas `/tickets` y `/explotar` se retiraron de la API de reservas para no mezclar el ejemplo de mesa de ayuda con el negocio deportivo.
+
+## Semana 13 · avisos en tiempo real
+
+### D1 · WebSocket y transporte
+
+Los cambios de estado son avisos unidireccionales desde el servidor al navegador. SSE también serviría y sería más simple; se usa WebSocket porque el taller lo exige y permite comunicación bidireccional futura. A cambio, `internal/transporte/avisos.go` debe administrar conexiones persistentes, cierres y colas; la interfaz WebSocket del navegador no permite añadir un encabezado `Authorization`, por lo que la conexión usa un JWT en la URL.
+
+### D2 · Destinatario y concurrencia
+
+Los avisos de cambio de estado se dirigen al `usuario_id` propietario, obtenido por `Servicio` desde `Repositorio.PropietarioID`; `Avisos` indexa las conexiones por ese ID y no por rol. La cola por conexión está limitada a 16 avisos para no bloquear una transición por un cliente lento; si se llena, el servidor registra el descarte. El mapa vive en memoria de una sola instancia: para escalar a varias API se necesitaría un canal compartido de eventos y distribución entre instancias.
+
+### D3 · Autenticación del WebSocket
+
+`/ws` se registra fuera del middleware Bearer HTTP porque el navegador no puede añadir ese encabezado al handshake. `Avisos.Conectar` valida el JWT de la query antes de `websocket.Accept` y acepta únicamente `http://localhost:5173`. El middleware de registro guarda la ruta, no la query, para no filtrar tokens; aun así, un JWT copiado de la URL puede reutilizarse hasta su expiración (ocho horas), por lo que la demo no debe compartirlo y una producción debería usar credenciales WebSocket de menor duración.
