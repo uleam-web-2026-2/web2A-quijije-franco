@@ -8,9 +8,9 @@ import (
 type Repositorio interface {
 	Listar() []modelos.Reserva
 	Obtener(uint) (modelos.Reserva, bool)
-	Guardar(modelos.Reserva) modelos.Reserva
+	Guardar(modelos.Reserva) (modelos.Reserva, error)
 	RegistrarPropietario(reservaID, usuarioID uint)
-	PropietarioID(reservaID uint) (uint, bool)
+	PropietarioID(reservaID uint) (uint, bool, error)
 	EsPropietario(reservaID, usuarioID uint) bool
 }
 type PagoRepositorio interface {
@@ -43,7 +43,7 @@ func (m *Memoria) Obtener(id uint) (modelos.Reserva, bool) {
 	r, ok := m.items[id]
 	return r, ok
 }
-func (m *Memoria) Guardar(r modelos.Reserva) modelos.Reserva {
+func (m *Memoria) Guardar(r modelos.Reserva) (modelos.Reserva, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if r.ID == 0 {
@@ -51,18 +51,18 @@ func (m *Memoria) Guardar(r modelos.Reserva) modelos.Reserva {
 		r.ID = m.next
 	}
 	m.items[r.ID] = r
-	return r
+	return r, nil
 }
 func (m *Memoria) RegistrarPropietario(reservaID, usuarioID uint) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.owners[reservaID] = usuarioID
 }
-func (m *Memoria) PropietarioID(reservaID uint) (uint, bool) {
+func (m *Memoria) PropietarioID(reservaID uint) (uint, bool, error) {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
 	usuarioID, ok := m.owners[reservaID]
-	return usuarioID, ok
+	return usuarioID, ok, nil
 }
 func (m *Memoria) EsPropietario(reservaID, usuarioID uint) bool {
 	m.mu.RLock()

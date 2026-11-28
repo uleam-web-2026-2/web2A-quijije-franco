@@ -32,19 +32,35 @@ func (r SQLRepositorio) Obtener(id uint) (modelos.Reserva, bool) {
 	return x, err == nil
 }
 
-func (r SQLRepositorio) Guardar(x modelos.Reserva) modelos.Reserva {
+func (r SQLRepositorio) Guardar(x modelos.Reserva) (modelos.Reserva, error) {
 	if x.ID == 0 {
-		_ = r.DB.QueryRowContext(context.Background(), `INSERT INTO reservas(oferta_id,inicio,fin,monto_acordado,comision_app,monto_proveedor,estado,estado_liquidacion,comprobante_liquidacion) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING reserva_id`, x.OfertaID, x.Inicio, x.Fin, x.MontoAcordado, x.ComisionApp, x.MontoProveedor, x.Estado, x.EstadoLiquidacion, x.ComprobanteLiquidacion).Scan(&x.ID)
-		return x
+		err := r.DB.QueryRowContext(context.Background(), `INSERT INTO reservas(oferta_id,inicio,fin,monto_acordado,comision_app,monto_proveedor,estado,estado_liquidacion,comprobante_liquidacion) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING reserva_id`, x.OfertaID, x.Inicio, x.Fin, x.MontoAcordado, x.ComisionApp, x.MontoProveedor, x.Estado, x.EstadoLiquidacion, x.ComprobanteLiquidacion).Scan(&x.ID)
+		return x, err
 	}
-	_, _ = r.DB.ExecContext(context.Background(), `UPDATE reservas SET estado=$2,comprobante_liquidacion=$3 WHERE reserva_id=$1`, x.ID, x.Estado, x.ComprobanteLiquidacion)
-	return x
+	result, err := r.DB.ExecContext(context.Background(), `UPDATE reservas SET estado=$2,comprobante_liquidacion=$3 WHERE reserva_id=$1`, x.ID, x.Estado, x.ComprobanteLiquidacion)
+	if err != nil {
+		return x, err
+	}
+	affected, err := result.RowsAffected()
+	if err != nil {
+		return x, err
+	}
+	if affected == 0 {
+		return x, ErrNotFound
+	}
+	return x, nil
 }
 func (r SQLRepositorio) RegistrarPropietario(_, _ uint) {}
-func (r SQLRepositorio) PropietarioID(reservaID uint) (uint, bool) {
+func (r SQLRepositorio) PropietarioID(reservaID uint) (uint, bool, error) {
 	var usuarioID uint
 	err := r.DB.QueryRowContext(context.Background(), `SELECT c.usuario_id FROM reservas r JOIN ofertas o ON o.oferta_id=r.oferta_id JOIN solicitudes s ON s.solicitud_id=o.solicitud_id JOIN clientes c ON c.cliente_id=s.cliente_id WHERE r.reserva_id=$1`, reservaID).Scan(&usuarioID)
-	return usuarioID, err == nil
+	if err == sql.ErrNoRows {
+		return 0, false, nil
+	}
+	if err != nil {
+		return 0, false, err
+	}
+	return usuarioID, true, nil
 }
 func (r SQLRepositorio) EsPropietario(reservaID, usuarioID uint) bool {
 	var ok bool

@@ -2,5 +2,7 @@
 --- PASS: TestCambiarEstadoAvisaAlPropietarioDespuesDeGuardar (0.00s)
 === RUN   TestTransicionFallidaNoEnviaAviso
 --- PASS: TestTransicionFallidaNoEnviaAviso (0.00s)
+=== RUN   TestErrorAlGuardarNoEnviaAviso
+--- PASS: TestErrorAlGuardarNoEnviaAviso (0.00s)
 PASS
-ok  	github.com/uleam-web-2026-2/servA-quijije-franco/internal/reservas	0.032s
+ok  	github.com/uleam-web-2026-2/servA-quijije-franco/internal/reservas	0.100s

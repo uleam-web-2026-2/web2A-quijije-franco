@@ -67,8 +67,14 @@ func (s Servicio) CambiarEstado(id uint, destino string, ahora time.Time, actor 
 		return r, e
 	}
 	r.Estado = destino
-	duenoID, tieneDueno := s.Repo.PropietarioID(r.ID)
-	r = s.Repo.Guardar(r)
+	duenoID, tieneDueno, err := s.Repo.PropietarioID(r.ID)
+	if err != nil {
+		return r, err
+	}
+	r, err = s.Repo.Guardar(r)
+	if err != nil {
+		return r, err
+	}
 	if tieneDueno && s.Avisos != nil {
 		s.Avisos.Enviar(duenoID, Aviso{Tipo: "estado_cambiado", ID: r.ID, Estado: r.Estado})
 	}

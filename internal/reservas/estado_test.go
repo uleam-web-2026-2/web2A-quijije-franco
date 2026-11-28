@@ -1,9 +1,11 @@
 package reservas
 
 import (
-	"github.com/uleam-web-2026-2/servA-quijije-franco/internal/modelos"
+	"errors"
 	"testing"
 	"time"
+
+	"github.com/uleam-web-2026-2/servA-quijije-franco/internal/modelos"
 )
 
 type avisadorRegistro struct {
@@ -11,6 +13,15 @@ type avisadorRegistro struct {
 	destinos       []uint
 	avisos         []Aviso
 	estadoGuardado bool
+}
+
+type repoConErrorGuardar struct {
+	Repositorio
+	err error
+}
+
+func (r repoConErrorGuardar) Guardar(modelos.Reserva) (modelos.Reserva, error) {
+	return modelos.Reserva{}, r.err
 }
 
 func (a *avisadorRegistro) Enviar(usuarioID uint, aviso Aviso) {
@@ -31,16 +42,19 @@ func TestCambiarEstadoAvisaAlPropietarioDespuesDeGuardar(t *testing.T) {
 	repo := NuevaMemoria()
 	aviso := &avisadorRegistro{repo: repo}
 	servicio := Servicio{Repo: repo, Pagos: repo, Avisos: aviso}
-	reserva := repo.Guardar(modelos.Reserva{
+	reserva, err := repo.Guardar(modelos.Reserva{
 		OfertaID: 30,
 		Estado:   modelos.ReservaPendiente,
 		Inicio:   time.Now().Add(time.Hour),
 		Fin:      time.Now().Add(2 * time.Hour),
 	})
+	if err != nil {
+		t.Fatal(err)
+	}
 	repo.RegistrarPropietario(reserva.ID, 7)
 	repo.GuardarPago(modelos.Pago{OfertaID: reserva.OfertaID, Estado: "verificado"})
 
-	_, err := servicio.CambiarEstado(reserva.ID, modelos.ReservaConfirmada, time.Now(), Actor{UsuarioID: 1, Rol: modelos.RolAdmin})
+	_, err = servicio.CambiarEstado(reserva.ID, modelos.ReservaConfirmada, time.Now(), Actor{UsuarioID: 1, Rol: modelos.RolAdmin})
 	if err != nil {
 		t.Fatalf("no se pudo cambiar el estado: %v", err)
 	}
@@ -59,7 +73,10 @@ func TestTransicionFallidaNoEnviaAviso(t *testing.T) {
 	repo := NuevaMemoria()
 	aviso := &avisadorRegistro{repo: repo}
 	servicio := Servicio{Repo: repo, Avisos: aviso}
-	reserva := repo.Guardar(modelos.Reserva{Estado: modelos.ReservaPendiente})
+	reserva, err := repo.Guardar(modelos.Reserva{Estado: modelos.ReservaPendiente})
+	if err != nil {
+		t.Fatal(err)
+	}
 	repo.RegistrarPropietario(reserva.ID, 7)
 
 	if _, err := servicio.CambiarEstado(reserva.ID, modelos.ReservaCompletada, time.Now(), Actor{Rol: "system"}); err != ErrTransicion {
@@ -67,6 +84,35 @@ func TestTransicionFallidaNoEnviaAviso(t *testing.T) {
 	}
 	if len(aviso.avisos) != 0 {
 		t.Fatalf("no se debe avisar cuando falla la transición: %+v", aviso.avisos)
+	}
+}
+
+func TestErrorAlGuardarNoEnviaAviso(t *testing.T) {
+	memoria := NuevaMemoria()
+	reserva, err := memoria.Guardar(modelos.Reserva{
+		Estado: modelos.ReservaPendiente,
+		Inicio: time.Now().Add(time.Hour),
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	memoria.RegistrarPropietario(reserva.ID, 7)
+	errorGuardado := errors.New("fallo de persistencia")
+	aviso := &avisadorRegistro{repo: memoria}
+	servicio := Servicio{
+		Repo:   repoConErrorGuardar{Repositorio: memoria, err: errorGuardado},
+		Avisos: aviso,
+	}
+
+	if _, err := servicio.CambiarEstado(reserva.ID, modelos.ReservaCancelada, time.Now(), Actor{UsuarioID: 7, Rol: modelos.RolCliente}); !errors.Is(err, errorGuardado) {
+		t.Fatalf("se esperaba el error de persistencia, obtuvo %v", err)
+	}
+	if len(aviso.avisos) != 0 {
+		t.Fatalf("no se debe avisar cuando falla el guardado: %+v", aviso.avisos)
+	}
+	guardada, ok := memoria.Obtener(reserva.ID)
+	if !ok || guardada.Estado != modelos.ReservaPendiente {
+		t.Fatalf("el repositorio original no debe cambiar tras el error: %+v", guardada)
 	}
 }
 func TestTransicionConfirmadaACompletada(t *testing.T) {
@@ -88,11 +134,14 @@ func TestConfirmacionRequierePagoVerificado(t *testing.T) {
 		t.Run(tc.nombre, func(t *testing.T) {
 			m := NuevaMemoria()
 			s := Servicio{Repo: m, Pagos: m}
-			r := m.Guardar(modelos.Reserva{OfertaID: 10, Estado: modelos.ReservaPendiente, Inicio: time.Now().Add(time.Hour), Fin: time.Now().Add(2 * time.Hour)})
+			r, err := m.Guardar(modelos.Reserva{OfertaID: 10, Estado: modelos.ReservaPendiente, Inicio: time.Now().Add(time.Hour), Fin: time.Now().Add(2 * time.Hour)})
+			if err != nil {
+				t.Fatal(err)
+			}
 			if tc.existe {
 				m.GuardarPago(modelos.Pago{OfertaID: r.OfertaID, Estado: tc.estado})
 			}
-			_, err := s.CambiarEstado(r.ID, modelos.ReservaConfirmada, time.Now(), Actor{UsuarioID: 1, Rol: modelos.RolAdmin})
+			_, err = s.CambiarEstado(r.ID, modelos.ReservaConfirmada, time.Now(), Actor{UsuarioID: 1, Rol: modelos.RolAdmin})
 			if tc.debeFallar && err != ErrPagoNoVerificado {
 				t.Fatalf("esperaba pago no verificado, obtuvo %v", err)
 			}
@@ -106,12 +155,18 @@ func TestConfirmacionRequierePagoVerificado(t *testing.T) {
 func TestCancelacionClientePropietarioYRestriccionTemporal(t *testing.T) {
 	m := NuevaMemoria()
 	s := Servicio{Repo: m, Pagos: m}
-	r := m.Guardar(modelos.Reserva{OfertaID: 20, Estado: modelos.ReservaPendiente, Inicio: time.Now().Add(time.Hour), Fin: time.Now().Add(2 * time.Hour)})
+	r, err := m.Guardar(modelos.Reserva{OfertaID: 20, Estado: modelos.ReservaPendiente, Inicio: time.Now().Add(time.Hour), Fin: time.Now().Add(2 * time.Hour)})
+	if err != nil {
+		t.Fatal(err)
+	}
 	m.RegistrarPropietario(r.ID, 7)
 	if _, err := s.CambiarEstado(r.ID, modelos.ReservaCancelada, time.Now(), Actor{UsuarioID: 7, Rol: modelos.RolCliente}); err != nil {
 		t.Fatalf("el cliente propietario debe cancelar: %v", err)
 	}
-	r = m.Guardar(modelos.Reserva{OfertaID: 21, Estado: modelos.ReservaConfirmada, Inicio: time.Now().Add(-time.Minute), Fin: time.Now().Add(time.Hour)})
+	r, err = m.Guardar(modelos.Reserva{OfertaID: 21, Estado: modelos.ReservaConfirmada, Inicio: time.Now().Add(-time.Minute), Fin: time.Now().Add(time.Hour)})
+	if err != nil {
+		t.Fatal(err)
+	}
 	m.RegistrarPropietario(r.ID, 7)
 	if _, err := s.CambiarEstado(r.ID, modelos.ReservaCancelada, time.Now(), Actor{UsuarioID: 7, Rol: modelos.RolCliente}); err != ErrTransicion {
 		t.Fatalf("no debe cancelar después del inicio: %v", err)
