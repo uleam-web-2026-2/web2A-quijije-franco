@@ -2,6 +2,12 @@ package main
 
 import (
 	"context"
+	"log"
+	"net/http"
+	"os"
+	"strings"
+	"time"
+
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/cors"
 	"github.com/uleam-web-2026-2/servA-quijije-franco/internal/auth"
@@ -10,12 +16,8 @@ import (
 	"github.com/uleam-web-2026-2/servA-quijije-franco/internal/middleware"
 	"github.com/uleam-web-2026-2/servA-quijije-franco/internal/reservas"
 	"github.com/uleam-web-2026-2/servA-quijije-franco/internal/respuesta"
+	"github.com/uleam-web-2026-2/servA-quijije-franco/internal/ws"
 	"golang.org/x/crypto/bcrypt"
-	"log"
-	"net/http"
-	"os"
-	"strings"
-	"time"
 )
 
 func main() {
@@ -71,17 +73,32 @@ func NewRouterWithRepo(repo reservas.Repositorio) *chi.Mux {
 		respuesta.Error(w, 405, "metodo_no_permitido", "el método no está permitido")
 	})
 	a := auth.New(os.Getenv("JWT_SECRET"))
+	hub := ws.NuevoHub()
 	var pagos reservas.PagoRepositorio
 	if p, ok := repo.(reservas.PagoRepositorio); ok {
 		pagos = p
 	}
 	h := httpapi.NewReservasHandler(reservas.Servicio{Repo: repo, Pagos: pagos})
+	h.Notificar = func(id uint, estado string) {
+		hub.Notificar(
+			map[string]any{
+				"evento":     "reserva_estado_actualizado",
+				"reserva_id": id,
+				"estado":     estado,
+			},
+			func(usuarioID uint, rol string) bool {
+				return rol == "admin" ||
+					repo.EsPropietario(id, usuarioID)
+			},
+		)
+	}
 	ad, _ := bcrypt.GenerateFromPassword([]byte("admin-2026"), bcrypt.MinCost)
 	cl, _ := bcrypt.GenerateFromPassword([]byte("cliente-2026"), bcrypt.MinCost)
 	login := httpapi.LoginHandler{Auth: a, Accounts: map[string]httpapi.Account{"admin@reservas.local": {ID: 1, Password: string(ad), Rol: "admin"}, "cliente@reservas.local": {ID: 2, Password: string(cl), Rol: "cliente"}}}
 	r.With(middleware.LimitarLogin).Post("/login", login.Login)
 	r.Group(func(p chi.Router) {
 		p.Use(a.Middleware)
+		p.Get("/ws", hub.Conectar)
 		p.Get("/reservas", h.Listar)
 		p.Get("/reservas/{id}", h.Obtener)
 		p.Post("/reservas", h.Crear)

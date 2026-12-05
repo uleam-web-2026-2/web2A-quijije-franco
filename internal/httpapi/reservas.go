@@ -2,17 +2,21 @@ package httpapi
 
 import (
 	"encoding/json"
+	"net/http"
+	"strconv"
+	"time"
+
 	"github.com/go-chi/chi/v5"
 	"github.com/uleam-web-2026-2/servA-quijije-franco/internal/auth"
 	"github.com/uleam-web-2026-2/servA-quijije-franco/internal/modelos"
 	"github.com/uleam-web-2026-2/servA-quijije-franco/internal/reservas"
 	"github.com/uleam-web-2026-2/servA-quijije-franco/internal/respuesta"
-	"net/http"
-	"strconv"
-	"time"
 )
 
-type ReservasHandler struct{ Service reservas.Servicio }
+type ReservasHandler struct {
+	Service   reservas.Servicio
+	Notificar func(uint, string)
+}
 
 func NewReservasHandler(s reservas.Servicio) *ReservasHandler { return &ReservasHandler{Service: s} }
 func (h *ReservasHandler) Listar(w http.ResponseWriter, r *http.Request) {
@@ -100,6 +104,9 @@ func (h *ReservasHandler) CambiarEstado(w http.ResponseWriter, r *http.Request) 
 	if e != nil {
 		respuesta.Error(w, 500, "error_interno", "no se pudo cambiar el estado")
 		return
+	}
+	if h.Notificar != nil {
+		h.Notificar(x.ID, x.Estado)
 	}
 	respuesta.Exito(w, 200, x)
 }

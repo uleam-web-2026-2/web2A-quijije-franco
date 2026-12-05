@@ -1,7 +1,9 @@
 package middleware
 
 import (
+	"bufio"
 	"log"
+	"net"
 	"net/http"
 	"time"
 
@@ -13,6 +15,14 @@ import (
 type grabador struct {
 	http.ResponseWriter
 	estado int
+}
+
+func (g *grabador) Unwrap() http.ResponseWriter {
+	return g.ResponseWriter
+}
+
+func (g *grabador) Hijack() (net.Conn, *bufio.ReadWriter, error) {
+	return http.NewResponseController(g.ResponseWriter).Hijack()
 }
 
 func (g *grabador) WriteHeader(codigo int) {
