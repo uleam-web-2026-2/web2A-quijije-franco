@@ -10,7 +10,7 @@ import (
 )
 
 func TestIntegracionReservaProtegida(t *testing.T) {
-	a := auth.New("test")
+	a := auth.New("clave-exclusiva-para-pruebas-integracion-2026")
 	h := NewReservasHandler(reservas.Servicio{Repo: reservas.NuevaMemoria()})
 	r := chi.NewRouter()
 	r.Get("/reservas", a.Middleware(http.HandlerFunc(h.Listar)).ServeHTTP)

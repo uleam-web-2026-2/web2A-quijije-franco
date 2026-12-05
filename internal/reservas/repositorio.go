@@ -1,20 +1,22 @@
 package reservas
 
 import (
-	"github.com/uleam-web-2026-2/servA-quijije-franco/internal/modelos"
 	"sync"
+
+	"github.com/uleam-web-2026-2/servA-quijije-franco/internal/modelos"
 )
 
 type Repositorio interface {
 	Listar() []modelos.Reserva
 	Obtener(uint) (modelos.Reserva, bool)
-	Guardar(modelos.Reserva) modelos.Reserva
+	Guardar(modelos.Reserva) (modelos.Reserva, error)
 	RegistrarPropietario(reservaID, usuarioID uint)
 	EsPropietario(reservaID, usuarioID uint) bool
 }
+
 type PagoRepositorio interface {
 	PagoDeOferta(ofertaID uint) (modelos.Pago, bool)
-	GuardarPago(modelos.Pago) modelos.Pago
+	GuardarPago(modelos.Pago) (modelos.Pago, error)
 }
 type Memoria struct {
 	mu             sync.RWMutex
@@ -42,7 +44,7 @@ func (m *Memoria) Obtener(id uint) (modelos.Reserva, bool) {
 	r, ok := m.items[id]
 	return r, ok
 }
-func (m *Memoria) Guardar(r modelos.Reserva) modelos.Reserva {
+func (m *Memoria) Guardar(r modelos.Reserva) (modelos.Reserva, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if r.ID == 0 {
@@ -50,7 +52,7 @@ func (m *Memoria) Guardar(r modelos.Reserva) modelos.Reserva {
 		r.ID = m.next
 	}
 	m.items[r.ID] = r
-	return r
+	return r, nil
 }
 func (m *Memoria) RegistrarPropietario(reservaID, usuarioID uint) {
 	m.mu.Lock()
@@ -68,7 +70,7 @@ func (m *Memoria) PagoDeOferta(ofertaID uint) (modelos.Pago, bool) {
 	p, ok := m.payments[ofertaID]
 	return p, ok
 }
-func (m *Memoria) GuardarPago(p modelos.Pago) modelos.Pago {
+func (m *Memoria) GuardarPago(p modelos.Pago) (modelos.Pago, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if p.ID == 0 {
@@ -76,5 +78,13 @@ func (m *Memoria) GuardarPago(p modelos.Pago) modelos.Pago {
 		p.ID = m.nextPago
 	}
 	m.payments[p.OfertaID] = p
-	return p
+	return p, nil
+}
+
+type RepositorioTransaccional interface {
+	GuardarConPago(
+		modelos.Reserva,
+		modelos.Pago,
+		Actor,
+	) (modelos.Reserva, error)
 }

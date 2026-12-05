@@ -19,10 +19,11 @@ type Claims struct {
 type Service struct{ Secret []byte }
 
 func New(secret string) *Service {
-	if secret == "" {
-		secret = "hito2-secret-local"
+	if len(strings.TrimSpace(secret)) < 32 {
+		panic("JWT_SECRET debe tener al menos 32 caracteres")
 	}
-	return &Service{[]byte(secret)}
+
+	return &Service{Secret: []byte(secret)}
 }
 func (s *Service) Token(id uint, rol string) (string, error) {
 	b := make([]byte, 8)

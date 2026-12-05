@@ -31,11 +31,17 @@ func TestConfirmacionRequierePagoVerificado(t *testing.T) {
 		t.Run(tc.nombre, func(t *testing.T) {
 			m := NuevaMemoria()
 			s := Servicio{Repo: m, Pagos: m}
-			r := m.Guardar(modelos.Reserva{OfertaID: 10, Estado: modelos.ReservaPendiente, Inicio: time.Now().Add(time.Hour), Fin: time.Now().Add(2 * time.Hour)})
-			if tc.existe {
-				m.GuardarPago(modelos.Pago{OfertaID: r.OfertaID, Estado: tc.estado})
+			r, err := m.Guardar(modelos.Reserva{OfertaID: 10, Estado: modelos.ReservaPendiente, Inicio: time.Now().Add(time.Hour), Fin: time.Now().Add(2 * time.Hour)})
+			if err != nil {
+				t.Fatal(err)
 			}
-			_, err := s.CambiarEstado(r.ID, modelos.ReservaConfirmada, time.Now(), Actor{UsuarioID: 1, Rol: modelos.RolAdmin})
+			if tc.existe {
+				_, err = m.GuardarPago(modelos.Pago{OfertaID: r.OfertaID, Estado: tc.estado})
+				if err != nil {
+					t.Fatal(err)
+				}
+			}
+			_, err = s.CambiarEstado(r.ID, modelos.ReservaConfirmada, time.Now(), Actor{UsuarioID: 1, Rol: modelos.RolAdmin})
 			if tc.debeFallar && err != ErrPagoNoVerificado {
 				t.Fatalf("esperaba pago no verificado, obtuvo %v", err)
 			}
@@ -49,12 +55,18 @@ func TestConfirmacionRequierePagoVerificado(t *testing.T) {
 func TestCancelacionClientePropietarioYRestriccionTemporal(t *testing.T) {
 	m := NuevaMemoria()
 	s := Servicio{Repo: m, Pagos: m}
-	r := m.Guardar(modelos.Reserva{OfertaID: 20, Estado: modelos.ReservaPendiente, Inicio: time.Now().Add(time.Hour), Fin: time.Now().Add(2 * time.Hour)})
+	r, err := m.Guardar(modelos.Reserva{OfertaID: 20, Estado: modelos.ReservaPendiente, Inicio: time.Now().Add(time.Hour), Fin: time.Now().Add(2 * time.Hour)})
+	if err != nil {
+		t.Fatal(err)
+	}
 	m.RegistrarPropietario(r.ID, 7)
 	if _, err := s.CambiarEstado(r.ID, modelos.ReservaCancelada, time.Now(), Actor{UsuarioID: 7, Rol: modelos.RolCliente}); err != nil {
 		t.Fatalf("el cliente propietario debe cancelar: %v", err)
 	}
-	r = m.Guardar(modelos.Reserva{OfertaID: 21, Estado: modelos.ReservaConfirmada, Inicio: time.Now().Add(-time.Minute), Fin: time.Now().Add(time.Hour)})
+	r, err = m.Guardar(modelos.Reserva{OfertaID: 21, Estado: modelos.ReservaConfirmada, Inicio: time.Now().Add(-time.Minute), Fin: time.Now().Add(time.Hour)})
+	if err != nil {
+		t.Fatal(err)
+	}
 	m.RegistrarPropietario(r.ID, 7)
 	if _, err := s.CambiarEstado(r.ID, modelos.ReservaCancelada, time.Now(), Actor{UsuarioID: 7, Rol: modelos.RolCliente}); err != ErrTransicion {
 		t.Fatalf("no debe cancelar después del inicio: %v", err)

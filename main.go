@@ -95,14 +95,27 @@ func NewRouterWithRepo(repo reservas.Repositorio) *chi.Mux {
 	ad, _ := bcrypt.GenerateFromPassword([]byte("admin-2026"), bcrypt.MinCost)
 	cl, _ := bcrypt.GenerateFromPassword([]byte("cliente-2026"), bcrypt.MinCost)
 	login := httpapi.LoginHandler{Auth: a, Accounts: map[string]httpapi.Account{"admin@reservas.local": {ID: 1, Password: string(ad), Rol: "admin"}, "cliente@reservas.local": {ID: 2, Password: string(cl), Rol: "cliente"}}}
+	if sqlRepo, ok := repo.(reservas.SQLRepositorio); ok {
+		login.DB = sqlRepo.DB
+		login.Accounts = nil
+	}
 	r.With(middleware.LimitarLogin).Post("/login", login.Login)
 	r.Group(func(p chi.Router) {
 		p.Use(a.Middleware)
+
 		p.Get("/ws", hub.Conectar)
-		p.Get("/reservas", h.Listar)
-		p.Get("/reservas/{id}", h.Obtener)
-		p.Post("/reservas", h.Crear)
-		p.With(auth.RequireRole("admin", "cliente")).Patch("/reservas/{id}/estado", h.CambiarEstado)
+
+		p.With(auth.RequireRole("admin", "cliente")).
+			Get("/reservas", h.Listar)
+
+		p.With(auth.RequireRole("admin", "cliente")).
+			Get("/reservas/{id}", h.Obtener)
+
+		p.With(auth.RequireRole("admin", "cliente")).
+			Post("/reservas", h.Crear)
+
+		p.With(auth.RequireRole("admin", "cliente")).
+			Patch("/reservas/{id}/estado", h.CambiarEstado)
 	})
 	return r
 }
