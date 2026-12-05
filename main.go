@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"github.com/go-chi/chi/v5"
+	"github.com/go-chi/cors"
 	"github.com/uleam-web-2026-2/servA-quijije-franco/internal/auth"
 	database "github.com/uleam-web-2026-2/servA-quijije-franco/internal/db"
 	"github.com/uleam-web-2026-2/servA-quijije-franco/internal/httpapi"
@@ -13,6 +14,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"strings"
 	"time"
 )
 
@@ -42,6 +44,26 @@ func NewRouter() *chi.Mux {
 func NewRouterWithRepo(repo reservas.Repositorio) *chi.Mux {
 	r := chi.NewRouter()
 	r.Use(middleware.Registro, middleware.Recuperacion)
+	origenes := os.Getenv("ORIGENES_PERMITIDOS")
+	if origenes == "" {
+		origenes = "http://localhost:5173,http://localhost:3000"
+	}
+	r.Use(cors.Handler(cors.Options{
+		AllowedOrigins: strings.Split(origenes, ","),
+		AllowedMethods: []string{
+			"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS",
+		},
+		AllowedHeaders: []string{
+			"Accept", "Authorization", "Content-Type",
+		},
+		AllowCredentials: false,
+		MaxAge:           300,
+	}))
+	r.Get("/salud", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+		w.Write([]byte(`{"estado":"ok","servicio":"reservas-deportivas"}`))
+	})
 	r.NotFound(func(w http.ResponseWriter, _ *http.Request) {
 		respuesta.Error(w, 404, "ruta_inexistente", "la ruta no existe")
 	})
@@ -57,7 +79,7 @@ func NewRouterWithRepo(repo reservas.Repositorio) *chi.Mux {
 	ad, _ := bcrypt.GenerateFromPassword([]byte("admin-2026"), bcrypt.MinCost)
 	cl, _ := bcrypt.GenerateFromPassword([]byte("cliente-2026"), bcrypt.MinCost)
 	login := httpapi.LoginHandler{Auth: a, Accounts: map[string]httpapi.Account{"admin@reservas.local": {ID: 1, Password: string(ad), Rol: "admin"}, "cliente@reservas.local": {ID: 2, Password: string(cl), Rol: "cliente"}}}
-	r.Post("/login", login.Login)
+	r.With(middleware.LimitarLogin).Post("/login", login.Login)
 	r.Group(func(p chi.Router) {
 		p.Use(a.Middleware)
 		p.Get("/reservas", h.Listar)

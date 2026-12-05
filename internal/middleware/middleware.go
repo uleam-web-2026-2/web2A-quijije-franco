@@ -7,6 +7,7 @@ import (
 
 	// REMPLAZA con la ruta de tu módulo
 	"github.com/uleam-web-2026-2/servA-quijije-franco/internal/respuesta"
+	"golang.org/x/time/rate"
 )
 
 type grabador struct {
@@ -42,6 +43,25 @@ func Recuperacion(next http.Handler) http.Handler {
 				respuesta.Error(w, http.StatusInternalServerError, "error_interno", "ocurrió un error inesperado")
 			}
 		}()
+		next.ServeHTTP(w, r)
+	})
+}
+
+func LimitarLogin(next http.Handler) http.Handler {
+	limiter := rate.NewLimiter(rate.Every(12*time.Second), 5)
+
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !limiter.Allow() {
+			w.Header().Set("Retry-After", "12")
+			respuesta.Error(
+				w,
+				http.StatusTooManyRequests,
+				"demasiadas_peticiones",
+				"Demasiados intentos. Intente nuevamente.",
+			)
+			return
+		}
+
 		next.ServeHTTP(w, r)
 	})
 }
