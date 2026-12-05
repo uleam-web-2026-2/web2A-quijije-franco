@@ -5,6 +5,7 @@ import (
 	"log"
 	"net"
 	"net/http"
+	"sync"
 	"time"
 
 	// REMPLAZA con la ruta de tu módulo
@@ -58,10 +59,51 @@ func Recuperacion(next http.Handler) http.Handler {
 }
 
 func LimitarLogin(next http.Handler) http.Handler {
-	limiter := rate.NewLimiter(rate.Every(12*time.Second), 5)
+	type visitante struct {
+		limiter *rate.Limiter
+		ultimo  time.Time
+	}
+
+	var mu sync.Mutex
+	visitantes := make(map[string]*visitante)
+	ultimaLimpieza := time.Now()
 
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if !limiter.Allow() {
+		ip, _, err := net.SplitHostPort(r.RemoteAddr)
+		if err != nil {
+			ip = r.RemoteAddr
+		}
+
+		ahora := time.Now()
+
+		mu.Lock()
+
+		if ahora.Sub(ultimaLimpieza) >= time.Minute {
+			for clave, v := range visitantes {
+				if ahora.Sub(v.ultimo) > 10*time.Minute {
+					delete(visitantes, clave)
+				}
+			}
+			ultimaLimpieza = ahora
+		}
+
+		v, existe := visitantes[ip]
+
+		if !existe {
+			v = &visitante{
+				limiter: rate.NewLimiter(
+					rate.Every(12*time.Second), 5,
+				),
+			}
+			visitantes[ip] = v
+		}
+
+		v.ultimo = ahora
+		permitido := v.limiter.Allow()
+
+		mu.Unlock()
+
+		if !permitido {
 			w.Header().Set("Retry-After", "12")
 			respuesta.Error(
 				w,
