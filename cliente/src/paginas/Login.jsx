@@ -1,7 +1,7 @@
-﻿import { useState } from 'react'
+import { useState } from 'react'
 import { iniciarSesion } from '../servicios/api'
 
-export default function Login({ alIngresar }) {
+export default function Login({ alIngresar, abrirRegistro }) {
   const [correo, setCorreo] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
@@ -77,6 +77,9 @@ export default function Login({ alIngresar }) {
 
           <button disabled={cargando}>
             {cargando ? 'Ingresando...' : 'Iniciar sesion'}
+          </button>
+                  <button type="button" className="secundario" onClick={abrirRegistro}>
+            Crear una cuenta
           </button>
         </form>
       </section>

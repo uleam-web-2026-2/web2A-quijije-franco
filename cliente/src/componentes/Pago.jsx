@@ -1,4 +1,4 @@
-﻿import { useState } from 'react'
+import { useState } from 'react'
 import { pagarReserva, consultarPago } from '../servicios/api'
 
 export default function Pago({ reserva, token, actualizar }) {
@@ -18,7 +18,11 @@ export default function Pago({ reserva, token, actualizar }) {
       await pagarReserva(token, reserva.reserva_id, tarjeta, cupon)
       setMensaje('Solicitud enviada. Consulta el estado del pago.')
     } catch (err) {
-      setError(err.message)
+      if (err.status === 404) {
+        setError('No se encontro una solicitud de pago para esta reserva.')
+      } else {
+        setError(err.message)
+      }
     } finally {
       setOcupado(false)
     }
@@ -33,7 +37,11 @@ export default function Pago({ reserva, token, actualizar }) {
       setMensaje('Estado del pago: ' + resultado.estado)
       if (resultado.estado === 'aprobado') actualizar()
     } catch (err) {
-      setError(err.message)
+      if (err.status === 404) {
+        setError('No se encontro una solicitud de pago para esta reserva.')
+      } else {
+        setError(err.message)
+      }
     } finally {
       setOcupado(false)
     }

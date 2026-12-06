@@ -1,4 +1,4 @@
-﻿const BASE_URL = (
+const BASE_URL = (
   import.meta.env.VITE_API_URL ||
   'http://localhost:8081'
 ).replace(/\/$/, '')
@@ -21,7 +21,7 @@ export async function peticion(ruta, opciones = {}) {
     const error = new Error(
       typeof datos.error === 'string'
         ? datos.error
-        : `Error HTTP ${respuesta.status}`
+        : datos.error?.mensaje || `Error HTTP ${respuesta.status}`
     )
     error.status = respuesta.status
     throw error

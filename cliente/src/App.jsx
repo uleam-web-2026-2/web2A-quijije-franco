@@ -1,17 +1,25 @@
-﻿import { useState } from 'react'
+import { useState } from 'react'
 import Login from './paginas/Login'
 import Panel from './paginas/Panel'
+import Registro from './paginas/Registro'
 
 export default function App() {
   const [sesion, setSesion] = useState(null)
+  const [registro, setRegistro] = useState(false)
 
   function salir() {
     setSesion(null)
+    setRegistro(false)
   }
 
-  if (!sesion) {
-    return <Login alIngresar={setSesion} />
+  if (sesion) {
+    return <Panel sesion={sesion} salir={salir} />
   }
 
-  return <Panel sesion={sesion} salir={salir} />
+  if (registro) {
+    return <Registro volver={() => setRegistro(false)} />
+  }
+
+  return <Login alIngresar={setSesion}
+    abrirRegistro={() => setRegistro(true)} />
 }

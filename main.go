@@ -118,6 +118,7 @@ func NewRouterWithRepo(repo reservas.Repositorio) *chi.Mux {
 		login.Accounts = nil
 	}
 	r.With(middleware.LimitarLogin).Post("/login", login.Login)
+	r.With(middleware.LimitarLogin).Post("/registro", login.Registrar)
 	if sqlRepo, ok := repo.(reservas.SQLRepositorio); ok {
 		go cola.Escuchar(
 			context.Background(),

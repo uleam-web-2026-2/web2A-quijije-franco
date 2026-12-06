@@ -86,3 +86,8 @@ GRANT SELECT, INSERT, UPDATE ON cola.mensajes TO reservas_app;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public, cola TO reservas_app;
 
 SQL
+
+psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname reservas_deportivas <<'SQL'
+GRANT INSERT ON public.usuarios, public.clientes TO reservas_app;
+GRANT USAGE, SELECT ON SEQUENCE public.usuarios_usuario_id_seq, public.clientes_cliente_id_seq TO reservas_app;
+SQL
