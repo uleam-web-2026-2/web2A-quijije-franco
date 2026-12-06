@@ -1,0 +1,7 @@
+﻿           clave            | reserva_id | monto |    cupon     | monto_cobrado | tarjeta_final |  estado   
+----------------------------+------------+-------+--------------+---------------+---------------+-----------
+ UJ5UEX557JYQXLYYBSKG3PPAC3 |          6 |  4000 | BIENVENIDA10 |          3600 | 4242          | aprobado
+ WPNSOFQLAJFXRZWBUVEJOPYMUV |          7 |  5000 |              |             0 | 0002          | rechazado
+ DTTNTQSSGUX7SXEX3SW7PEWHJH |          7 |  5000 | BIENVENIDA10 |          4500 | 4242          | aprobado
+(3 rows)
+

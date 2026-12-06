@@ -5,34 +5,52 @@ import (
 	"database/sql"
 	"embed"
 	"fmt"
+
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/stdlib"
 )
 
-//go:embed migrations/001_init.sql
+//go:embed migrations/*.sql
 var schema embed.FS
 
 func OpenAndMigrate(ctx context.Context, url string) (*sql.DB, error) {
 	if url == "" {
 		return nil, fmt.Errorf("DATABASE_URL no configurada")
 	}
+
 	cfg, err := pgx.ParseConfig(url)
 	if err != nil {
 		return nil, err
 	}
+
 	db := sql.OpenDB(stdlib.GetConnector(*cfg))
+
 	if err := db.PingContext(ctx); err != nil {
 		db.Close()
 		return nil, err
 	}
-	b, err := schema.ReadFile("migrations/001_init.sql")
-	if err != nil {
-		db.Close()
-		return nil, err
+
+	migraciones := []string{
+		"migrations/001_init.sql",
+		"migrations/002_pagos.sql",
 	}
-	if _, err = db.ExecContext(ctx, string(b)); err != nil {
-		db.Close()
-		return nil, err
+
+	for _, archivo := range migraciones {
+		b, err := schema.ReadFile(archivo)
+		if err != nil {
+			db.Close()
+			return nil, err
+		}
+
+		if _, err := db.ExecContext(ctx, string(b)); err != nil {
+			db.Close()
+			return nil, fmt.Errorf(
+				"error en migracion %s: %w",
+				archivo,
+				err,
+			)
+		}
 	}
+
 	return db, nil
 }

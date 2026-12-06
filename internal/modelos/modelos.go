@@ -99,3 +99,5 @@ type Pago struct {
 	Estado         string    `json:"estado"`
 	FechaPago      time.Time `json:"fecha_pago"`
 }
+
+const ReservaPagada = "pagada"

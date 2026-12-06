@@ -2,7 +2,9 @@ package main
 
 import (
 	"context"
+	"github.com/uleam-web-2026-2/servA-quijije-franco/internal/cola"
 	"log"
+	"log/slog"
 	"net/http"
 	"os"
 	"strings"
@@ -21,6 +23,7 @@ import (
 )
 
 func main() {
+	slog.SetDefault(slog.New(slog.NewJSONHandler(os.Stdout, nil)))
 	var repo reservas.Repositorio = reservas.NuevaMemoria()
 	if url := os.Getenv("DATABASE_URL"); url != "" {
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
@@ -31,7 +34,7 @@ func main() {
 		}
 		defer databaseConn.Close()
 		repo = reservas.SQLRepositorio{DB: databaseConn}
-		log.Println("PostgreSQL conectado; migración idempotente aplicada")
+		log.Println("PostgreSQL conectado; migraciÃƒÂ³n idempotente aplicada")
 	}
 	port := os.Getenv("PORT")
 	if port == "" {
@@ -70,7 +73,7 @@ func NewRouterWithRepo(repo reservas.Repositorio) *chi.Mux {
 		respuesta.Error(w, 404, "ruta_inexistente", "la ruta no existe")
 	})
 	r.MethodNotAllowed(func(w http.ResponseWriter, _ *http.Request) {
-		respuesta.Error(w, 405, "metodo_no_permitido", "el método no está permitido")
+		respuesta.Error(w, 405, "metodo_no_permitido", "el mÃƒÂ©todo no estÃƒÂ¡ permitido")
 	})
 	a := auth.New(os.Getenv("JWT_SECRET"))
 	hub := ws.NuevoHub()
@@ -100,8 +103,21 @@ func NewRouterWithRepo(repo reservas.Repositorio) *chi.Mux {
 		login.Accounts = nil
 	}
 	r.With(middleware.LimitarLogin).Post("/login", login.Login)
+	if sqlRepo, ok := repo.(reservas.SQLRepositorio); ok {
+		go cola.Escuchar(
+			context.Background(),
+			sqlRepo.DB,
+			cola.TemaCobroResuelto,
+			2*time.Second,
+			h.AtenderCobros,
+		)
+	}
+
 	r.Group(func(p chi.Router) {
 		p.Use(a.Middleware)
+
+		p.Post("/reservas/{id}/pago", h.Pagar)
+		p.Get("/reservas/{id}/pago", h.VerPago)
 
 		p.Get("/ws", hub.Conectar)
 

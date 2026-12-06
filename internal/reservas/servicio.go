@@ -9,7 +9,7 @@ import (
 
 var (
 	ErrNotFound         = errors.New("reserva no encontrada")
-	ErrPagoNoVerificado = errors.New("el pago asociado no está verificado")
+	ErrPagoNoVerificado = errors.New("el pago asociado no estÃƒÂ¡ verificado")
 	ErrForbidden        = errors.New("el usuario no tiene permiso")
 	ErrOfertaInvalida   = errors.New("la oferta no es valida")
 	ErrMontoInvalido    = errors.New("el monto no coincide con la oferta")
@@ -33,6 +33,10 @@ func (s Servicio) Obtener(id uint) (modelos.Reserva, error) {
 	return r, nil
 }
 func (s Servicio) CambiarEstado(id uint, destino string, ahora time.Time, actor Actor) (modelos.Reserva, error) {
+	if destino == modelos.ReservaPagada {
+		return modelos.Reserva{}, ErrTransicion
+	}
+
 	r, e := s.Obtener(id)
 	if e != nil {
 		return r, e
@@ -41,12 +45,16 @@ func (s Servicio) CambiarEstado(id uint, destino string, ahora time.Time, actor 
 		if actor.Rol != "admin" {
 			return r, ErrForbidden
 		}
-		if s.Pagos == nil {
-			return r, ErrPagoNoVerificado
-		}
-		p, ok := s.Pagos.PagoDeOferta(r.OfertaID)
-		if !ok || p.Estado != "verificado" {
-			return r, ErrPagoNoVerificado
+		if _, usaCobros := s.Repo.(RepositorioPagos); !usaCobros {
+			if s.Pagos == nil {
+				return r, ErrPagoNoVerificado
+			}
+
+			p, ok := s.Pagos.PagoDeOferta(r.OfertaID)
+
+			if !ok || p.Estado != "verificado" {
+				return r, ErrPagoNoVerificado
+			}
 		}
 	}
 	if destino == modelos.ReservaCancelada {
@@ -57,6 +65,10 @@ func (s Servicio) CambiarEstado(id uint, destino string, ahora time.Time, actor 
 	if destino == modelos.ReservaCompletada && actor.Rol != "system" {
 		return r, ErrForbidden
 	}
+	if repo, ok := s.Repo.(SQLRepositorio); ok {
+		return repo.CambiarEstadoSeguro(r, destino, ahora)
+	}
+
 	if e = Transicionar(r, destino, ahora); e != nil {
 		return r, e
 	}
@@ -67,7 +79,7 @@ func (s Servicio) CambiarEstado(id uint, destino string, ahora time.Time, actor 
 func (s Servicio) CompletarVencidas(ahora time.Time) int {
 	n := 0
 	for _, r := range s.Repo.Listar() {
-		if r.Estado == modelos.ReservaConfirmada && !ahora.Before(r.Fin) {
+		if (r.Estado == modelos.ReservaConfirmada || r.Estado == modelos.ReservaPagada) && !ahora.Before(r.Fin) {
 			if _, e := s.CambiarEstado(r.ID, modelos.ReservaCompletada, ahora, Actor{Rol: "system"}); e == nil {
 				n++
 			}

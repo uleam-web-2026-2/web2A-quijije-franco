@@ -30,6 +30,18 @@ services:
       db:
         condition: service_healthy
 
+  pagos:
+    build: ./pagos
+    restart: unless-stopped
+    ports:
+      - "8091:8091"
+    environment:
+      PORT: "8091"
+      DATABASE_URL: "postgres://pagos_app:${CLAVE_PAGOS}@db:5432/pagos?sslmode=disable"
+      COLA_URL: "postgres://pagos_cola:${CLAVE_COLA}@db:5432/reservas_deportivas?sslmode=disable"
+    depends_on:
+      db:
+        condition: service_healthy
+
 volumes:
   postgres_data:
-

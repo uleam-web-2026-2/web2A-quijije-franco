@@ -1,0 +1,4 @@
+﻿NAME                           IMAGE                        COMMAND                  SERVICE   CREATED             STATUS                 PORTS
+web2a-quijije-franco-api-1     web2a-quijije-franco-api     "/app/api"               api       About an hour ago   Up About an hour       0.0.0.0:8081->8080/tcp, [::]:8081->8080/tcp
+web2a-quijije-franco-db-1      postgres:16-alpine           "docker-entrypoint.sΓÇª"   db        22 hours ago        Up 3 hours (healthy)   127.0.0.1:5433->5432/tcp
+web2a-quijije-franco-pagos-1   web2a-quijije-franco-pagos   "/app/pagos"             pagos     51 minutes ago      Up 39 minutes          0.0.0.0:8091->8091/tcp, [::]:8091->8091/tcp
