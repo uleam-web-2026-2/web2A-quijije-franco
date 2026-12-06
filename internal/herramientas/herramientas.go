@@ -205,7 +205,7 @@ func Manejador(
 	notificar func(uint, string),
 ) http.Handler {
 
-	return mcp.NewStreamableHTTPHandler(
+	handler := mcp.NewStreamableHTTPHandler(
 		func(r *http.Request) *mcp.Server {
 			c := auth.ClaimsFrom(r)
 
@@ -221,7 +221,31 @@ func Manejador(
 			return Nuevo(servicio, actor, notificar)
 		},
 		&mcp.StreamableHTTPOptions{
-			Stateless: true,
+			Stateless:                  true,
+			DisableLocalhostProtection: true,
 		},
 	)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.Host {
+		case "sportmatch-api-95ip.onrender.com",
+			"localhost:8080", "localhost:8081",
+			"127.0.0.1:8080", "127.0.0.1:8081",
+			"localhost", "127.0.0.1":
+		default:
+			http.Error(w, "Host no permitido", http.StatusForbidden)
+			return
+		}
+
+		origin := r.Header.Get("Origin")
+		switch origin {
+		case "", "https://sportmatch-cliente.onrender.com",
+			"https://sportmatch-api-95ip.onrender.com",
+			"http://localhost:5173", "http://localhost:3000":
+		default:
+			http.Error(w, "Origen no permitido", http.StatusForbidden)
+			return
+		}
+
+		handler.ServeHTTP(w, r)
+	})
 }

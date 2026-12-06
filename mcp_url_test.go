@@ -1,6 +1,8 @@
 package main
 
 import (
+	"io"
+	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
@@ -41,7 +43,7 @@ func TestMCPTokenURL(t *testing.T) {
 		t.Run(caso.nombre, func(t *testing.T) {
 			cuerpo := `{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-03-26","capabilities":{},"clientInfo":{"name":"prueba","version":"1.0"}}}`
 
-			req := httptest.NewRequest(
+			req := nuevaPeticionMCP(
 				caso.metodo,
 				caso.ruta,
 				strings.NewReader(cuerpo),
@@ -61,4 +63,10 @@ func TestMCPTokenURL(t *testing.T) {
 			t.Logf("%s: HTTP %d", caso.nombre, w.Code)
 		})
 	}
+}
+
+func nuevaPeticionMCP(method, target string, body io.Reader) *http.Request {
+	req := httptest.NewRequest(method, target, body)
+	req.Host = "sportmatch-api-95ip.onrender.com"
+	return req
 }
