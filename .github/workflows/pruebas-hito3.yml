@@ -1,0 +1,85 @@
+name: Pruebas Hito 3
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  api:
+    name: Pruebas de la API
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache-dependency-path: go.sum
+
+      - name: Descargar dependencias
+        run: go mod download
+
+      - name: Analisis estatico
+        run: go vet ./...
+
+      - name: Pruebas de la API
+        run: go test -race -count=1 -v ./...
+
+      - name: Compilar API
+        run: go build ./...
+
+  pagos:
+    name: Pruebas del microservicio de pagos
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: pruebas_ci
+          POSTGRES_DB: pagos_pruebas
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      PRUEBA_PAGOS_URL: postgres://postgres:pruebas_ci@localhost:5432/pagos_pruebas?sslmode=disable
+
+    defaults:
+      run:
+        working-directory: pagos
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: pagos/go.mod
+          cache-dependency-path: pagos/go.sum
+
+      - name: Instalar cliente PostgreSQL
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client
+
+      - name: Crear tablas de pruebas
+        run: psql "$PRUEBA_PAGOS_URL" -v ON_ERROR_STOP=1 -f db/001_init.sql
+
+      - name: Descargar dependencias
+        run: go mod download
+
+      - name: Analisis estatico
+        run: go vet ./...
+
+      - name: Pruebas de pagos
+        run: go test -race -count=1 -v ./...
+
+      - name: Compilar microservicio
+        run: go build ./...

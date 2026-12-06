@@ -9,6 +9,7 @@ import (
 )
 
 func TestFlujoDemostracionReservas(t *testing.T) {
+	t.Setenv("JWT_SECRET", "clave-exclusiva-para-pruebas-1234567890")
 	r := NewRouter()
 	req := httptest.NewRequest(http.MethodGet, "/reservas", nil)
 	res := httptest.NewRecorder()
