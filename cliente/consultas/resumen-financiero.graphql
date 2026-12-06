@@ -1,0 +1,8 @@
+﻿query ReporteFinanciero {
+    resumenFinanciero {
+        reservasPagadas
+        montoAcordado
+        comisionAcordada
+        montoProveedorAcordado
+    }
+}

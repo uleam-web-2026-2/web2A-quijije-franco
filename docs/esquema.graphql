@@ -1,0 +1,20 @@
+﻿type Query {
+    resumenReservas: ResumenReservas
+    resumenFinanciero: ResumenFinanciero
+}
+
+type ResumenReservas {
+    total: Int
+    pendientes: Int
+    confirmadas: Int
+    pagadas: Int
+    canceladas: Int
+    completadas: Int
+}
+
+type ResumenFinanciero {
+    reservasPagadas: Int
+    montoAcordado: Float
+    comisionAcordada: Float
+    montoProveedorAcordado: Float
+}

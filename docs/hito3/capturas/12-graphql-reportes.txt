@@ -1,0 +1,41 @@
+﻿HITO 3 - REPORTES GRAPHQL
+Fecha: 2026-12-06 01:55:53
+
+REPORTE DE RESERVAS
+{
+    "data":  {
+                 "resumenReservas":  {
+                                         "canceladas":  0,
+                                         "completadas":  0,
+                                         "confirmadas":  2,
+                                         "pagadas":  2,
+                                         "pendientes":  0,
+                                         "total":  4
+                                     }
+             }
+}
+
+REPORTE FINANCIERO
+{
+    "data":  {
+                 "resumenFinanciero":  {
+                                           "comisionAcordada":  9,
+                                           "montoAcordado":  90,
+                                           "montoProveedorAcordado":  81,
+                                           "reservasPagadas":  2
+                                       }
+             }
+}
+
+VERIFICACION POSTGRESQL
+   estado   | count 
+------------+-------
+ confirmada |     2
+ pagada     |     2
+(2 rows)
+
+ count |  sum  | sum  |  sum  
+-------+-------+------+-------
+     2 | 90.00 | 9.00 | 81.00
+(1 row)
+

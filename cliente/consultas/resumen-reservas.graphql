@@ -1,0 +1,10 @@
+﻿query ReporteReservas {
+    resumenReservas {
+        total
+        pendientes
+        confirmadas
+        pagadas
+        canceladas
+        completadas
+    }
+}
