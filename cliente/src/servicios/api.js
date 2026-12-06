@@ -21,7 +21,7 @@ export async function peticion(ruta, opciones = {}) {
     const error = new Error(
       typeof datos.error === 'string'
         ? datos.error
-        : datos.error?.mensaje || `Error HTTP ${respuesta.status}`
+        : datos.errors?.[0]?.message || datos.error?.mensaje || `Error HTTP ${respuesta.status}`
     )
     error.status = respuesta.status
     throw error
@@ -73,7 +73,7 @@ export function graphql(token, query) {
   return peticion('/graphql', {
     token,
     method: 'POST',
-    body: JSON.stringify({ query })
+    body: JSON.stringify({ query: query.replace(/^\uFEFF/, "").trim() })
   })
 }
 

@@ -344,3 +344,24 @@ small {
   }
 }
 
+
+.acciones-admin {
+  display: grid;
+  gap: 10px;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid #dce5df;
+}
+
+.acciones-admin h4 {
+  margin: 0 0 5px;
+}
+
+.acciones-admin button {
+  width: 100%;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}

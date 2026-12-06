@@ -1,4 +1,5 @@
-﻿import Pago from '../componentes/Pago'
+﻿import AdministrarReserva from '../componentes/AdministrarReserva'
+import Pago from '../componentes/Pago'
 import Inteligencia from '../componentes/Inteligencia'
 import Reportes from '../componentes/Reportes'
 
@@ -103,6 +104,7 @@ export default function Panel({ sesion, salir }) {
                 {moneda(r.monto_acordado)}
               </strong>
 
+              {sesion.rol === 'admin' && <AdministrarReserva reserva={r} token={sesion.token} actualizar={cargar} />}
               {sesion.rol === 'cliente' &&
                 ['confirmada', 'pagada'].includes(r.estado) && (
                   <Pago
@@ -125,4 +127,5 @@ export default function Panel({ sesion, salir }) {
     </div>
   )
 }
+
 

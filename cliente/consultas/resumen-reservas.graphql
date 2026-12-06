@@ -1,4 +1,4 @@
-﻿query ReporteReservas {
+query ReporteReservas {
     resumenReservas {
         total
         pendientes

@@ -1,4 +1,4 @@
-﻿query ReporteFinanciero {
+query ReporteFinanciero {
     resumenFinanciero {
         reservasPagadas
         montoAcordado
