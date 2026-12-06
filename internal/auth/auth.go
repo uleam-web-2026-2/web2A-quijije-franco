@@ -37,7 +37,7 @@ func (s *Service) Parse(raw string) (*Claims, error) {
 			return nil, fmt.Errorf("algoritmo no permitido")
 		}
 		return s.Secret, nil
-	})
+	}, jwt.WithExpirationRequired(), jwt.WithValidMethods([]string{"HS256"}))
 	if e != nil || !t.Valid {
 		return nil, fmt.Errorf("token invalido")
 	}
@@ -55,6 +55,12 @@ const claimsKey key = 1
 func (s *Service) Middleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		h := r.Header.Get("Authorization")
+
+		if h == "" && r.URL.Path == "/mcp" {
+			if token := r.URL.Query().Get("token"); token != "" {
+				h = "Bearer " + token
+			}
+		}
 		if !strings.HasPrefix(h, "Bearer ") {
 			respuesta.Error(w, http.StatusUnauthorized, "no_autenticado", "se requiere un token Bearer")
 			return

@@ -65,3 +65,24 @@ GRANT SELECT
 ON public.cupones TO pagos_app;
 
 SQL
+
+
+psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname reservas_deportivas -v clave_api="$CLAVE_API" <<'SQL'
+
+CREATE ROLE reservas_app LOGIN
+PASSWORD :'clave_api'
+NOSUPERUSER NOCREATEDB NOCREATEROLE;
+
+GRANT CONNECT ON DATABASE reservas_deportivas TO reservas_app;
+
+GRANT USAGE ON SCHEMA public, cola TO reservas_app;
+
+GRANT SELECT ON ALL TABLES IN SCHEMA public TO reservas_app;
+
+GRANT INSERT, UPDATE ON public.reservas, public.pagos, public.solicitudes_pago TO reservas_app;
+
+GRANT SELECT, INSERT, UPDATE ON cola.mensajes TO reservas_app;
+
+GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public, cola TO reservas_app;
+
+SQL

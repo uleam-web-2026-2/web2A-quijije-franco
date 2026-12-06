@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"embed"
 	"fmt"
+	"os"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/stdlib"
@@ -28,6 +29,10 @@ func OpenAndMigrate(ctx context.Context, url string) (*sql.DB, error) {
 	if err := db.PingContext(ctx); err != nil {
 		db.Close()
 		return nil, err
+	}
+
+	if os.Getenv("DB_MIGRAR") == "false" {
+		return db, nil
 	}
 
 	migraciones := []string{
