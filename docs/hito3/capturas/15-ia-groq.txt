@@ -1,0 +1,14 @@
+﻿PRUEBA REAL GROQ
+Fecha: 12/06/2026 03:12:02
+Endpoint: POST /ia/recomendar
+Modelo: openai/gpt-oss-20b
+Solicitud: {"deporte":"futbol","presupuesto":60,"participantes":10}
+Tiempo: 1.0120371 segundos
+{
+    "datos":  {
+                  "proveedor":  "groq",
+                  "recomendacion":  "Para un grupo de 10 personas con un presupuesto de 60â¯USD, la opciÃ³n mÃ¡s prÃ¡ctica es una cancha de fÃºtbol de cÃ©sped sintÃ©tico o de tierra, de tamaÃ±o completo (â90â¯mâ¯Ãâ¯45â¯m).  \n**OrganizaciÃ³n de participantes**  \n1. **Formar dos equipos de 5 jugadores** (incluye 1 portero por equipo).  \n2. **Rotar los porteros** cada 15â¯min para que todos jueguen en todas las posiciones.  \n3. **Dividir el tiempo en 3 bloques de 20â¯min** con descansos breves de 5â¯min entre ellos.  \n**Consejos para aprovechar el presupuesto**  \n- **Compartir el costo**: cada jugador paga 6â¯USD, cubriendo alquiler, Ã¡rbitro (si se desea) y un pequeÃ±o refrigerio.  \n- **Traer tu propio balÃ³n** y equipamiento para evitar cargos adicionales.  \n- **Reservar en horarios de menor demanda** (tarde o fin de semana) para tarifas mÃ¡s bajas.  \n- **Planificar una comida ligera** (sÃ¡ndwiches, frutas) para el grupo, manteniendo el gasto dentro del lÃ­mite.  \n\nCon esta organizaciÃ³n, el grupo disfrutarÃ¡ de un partido equilibrado y econÃ³mico.",
+                  "disponible":  true
+              },
+    "ok":  true
+}

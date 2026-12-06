@@ -1,0 +1,14 @@
+﻿PRUEBA REAL DE INTELIGENCIA ARTIFICIAL
+Fecha: 12/06/2026 02:57:56
+Endpoint: POST /ia/recomendar
+Modelo: gemini-flash-lite-latest
+Solicitud: {"deporte":"futbol","presupuesto":60,"participantes":10}
+Tiempo: 2.4331262 segundos
+{
+    "datos":  {
+                  "proveedor":  "gemini",
+                  "recomendacion":  "Â¡Hola! Como asistente de reservas, te ayudo a planificar tu partido de fÃºtbol. \n\n**Tipo de cancha:** Para 10 participantes (partidos 5 vs 5), sugiero una cancha de fÃºtbol 5 de cÃ©sped sintÃ©tico. Es ideal por su tamaÃ±o y dinamismo.\n\n**OrganizaciÃ³n:** Divide al grupo en dos equipos de 5 jugadores cada uno. Te recomiendo asignar un portero por bando y rotar los puestos para mayor diversiÃ³n.\n\n**Consejos para el presupuesto:** Tienes un total de 60.00 USD, lo que equivale a 6.00 USD por persona. Para optimizarlo, busca tarifas en horarios valle (maÃ±anas o medio dÃ­a) o pregunta por paquetes de fidelidad. AsegÃºrate de recolectar el dinero con anticipaciÃ³n y consulta si el alquiler incluye petos y balÃ³n para evitar gastos extra. \n\nRecuerda verificar tarifas y disponibilidad directamente en el establecimiento de tu preferencia antes de confirmar. Â¡Buen partido!",
+                  "disponible":  true
+              },
+    "ok":  true
+}
