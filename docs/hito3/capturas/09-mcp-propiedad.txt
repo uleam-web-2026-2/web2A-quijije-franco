@@ -1,0 +1,9 @@
+﻿PRUEBAS MCP - SEGUNDO CLIENTE
+event: message
+data: {"jsonrpc":"2.0","id":14,"result":{"content":[{"type":"text","text":"{\"reservas\":[]}"}],"structuredContent":{"reservas":[]}}}
+
+
+event: message
+data: {"jsonrpc":"2.0","id":15,"result":{"content":[{"type":"text","text":"403: acceso prohibido"}],"isError":true}}
+
+

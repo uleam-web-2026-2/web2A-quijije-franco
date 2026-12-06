@@ -1,0 +1,38 @@
+﻿HITO 3 - PRUEBAS MCP MEDIANTE HTTP
+Fecha: 2026-12-06 01:18:18
+
+INICIALIZACION MCP
+event: message
+data: {"jsonrpc":"2.0","id":1,"result":{"capabilities":{"logging":{},"tools":{"listChanged":true}},"protocolVersion":"2025-03-26","serverInfo":{"name":"reservas-deportivas","version":"1.0.0"}}}
+
+
+
+HERRAMIENTAS DISPONIBLES
+event: message
+data: {"jsonrpc":"2.0","id":2,"result":{"ttlMs":0,"cacheScope":"public","tools":[{"description":"Confirma o cancela una reserva. Solo para administradores.","inputSchema":{"type":"object","properties":{"id":{"type":"integer","description":"Identificador de la reserva","minimum":0},"estado":{"type":"string","description":"Nuevo estado: confirmada o cancelada"}},"required":["id","estado"],"additionalProperties":false},"name":"cambiar_estado","outputSchema":{"type":"object","properties":{"reserva_id":{"type":"integer","minimum":0},"oferta_id":{"type":"integer","minimum":0},"inicio":{"type":"string"},"fin":{"type":"string"},"monto_acordado":{"type":"number"},"comision_app":{"type":"number"},"monto_proveedor":{"type":"number"},"estado":{"type":"string"},"estado_liquidacion":{"type":"string"},"comprobante_liquidacion":{"type":"string"}},"required":["reserva_id","oferta_id","inicio","fin","monto_acordado","comision_app","monto_proveedor","estado","estado_liquidacion"],"additionalProperties":false}},{"description":"Lista las reservas que el usuario tiene permiso de consultar.","inputSchema":{"type":"object","properties":{"estado":{"type":"string","description":"Filtrar reservas por estado"}},"additionalProperties":false},"name":"mis_reservas","outputSchema":{"type":"object","properties":{"reservas":{"type":["null","array"],"items":{"type":"object","properties":{"reserva_id":{"type":"integer","minimum":0},"oferta_id":{"type":"integer","minimum":0},"inicio":{"type":"string"},"fin":{"type":"string"},"monto_acordado":{"type":"number"},"comision_app":{"type":"number"},"monto_proveedor":{"type":"number"},"estado":{"type":"string"},"estado_liquidacion":{"type":"string"},"comprobante_liquidacion":{"type":"string"}},"required":["reserva_id","oferta_id","inicio","fin","monto_acordado","comision_app","monto_proveedor","estado","estado_liquidacion"],"additionalProperties":false}}},"required":["reservas"],"additionalProperties":false}},{"description":"Crea una reserva pendiente a partir de una oferta aceptada.","inputSchema":{"type":"object","properties":{"oferta_id":{"type":"integer","description":"Identificador de la oferta aceptada","minimum":0},"inicio":{"type":"string","description":"Fecha de inicio en formato RFC3339"},"fin":{"type":"string","description":"Fecha de fin en formato RFC3339"},"monto":{"type":"number","description":"Monto acordado de la oferta"}},"required":["oferta_id","inicio","fin","monto"],"additionalProperties":false},"name":"reservar","outputSchema":{"type":"object","properties":{"reserva_id":{"type":"integer","minimum":0},"oferta_id":{"type":"integer","minimum":0},"inicio":{"type":"string"},"fin":{"type":"string"},"monto_acordado":{"type":"number"},"comision_app":{"type":"number"},"monto_proveedor":{"type":"number"},"estado":{"type":"string"},"estado_liquidacion":{"type":"string"},"comprobante_liquidacion":{"type":"string"}},"required":["reserva_id","oferta_id","inicio","fin","monto_acordado","comision_app","monto_proveedor","estado","estado_liquidacion"],"additionalProperties":false}},{"description":"Consulta una reserva respetando los permisos del usuario.","inputSchema":{"type":"object","properties":{"id":{"type":"integer","description":"Identificador de la reserva","minimum":0}},"required":["id"],"additionalProperties":false},"name":"ver_reserva","outputSchema":{"type":"object","properties":{"reserva_id":{"type":"integer","minimum":0},"oferta_id":{"type":"integer","minimum":0},"inicio":{"type":"string"},"fin":{"type":"string"},"monto_acordado":{"type":"number"},"comision_app":{"type":"number"},"monto_proveedor":{"type":"number"},"estado":{"type":"string"},"estado_liquidacion":{"type":"string"},"comprobante_liquidacion":{"type":"string"}},"required":["reserva_id","oferta_id","inicio","fin","monto_acordado","comision_app","monto_proveedor","estado","estado_liquidacion"],"additionalProperties":false}}]}}
+
+
+
+RESERVAS DEL CLIENTE
+event: message
+data: {"jsonrpc":"2.0","id":8,"result":{"content":[{"type":"text","text":"{\"reservas\":[{\"comision_app\":5,\"estado\":\"confirmada\",\"estado_liquidacion\":\"pendiente\",\"fin\":\"2026-12-10T22:00:00Z\",\"inicio\":\"2026-12-10T20:00:00Z\",\"monto_acordado\":50,\"monto_proveedor\":45,\"oferta_id\":1,\"reserva_id\":2},{\"comision_app\":4,\"estado\":\"pagada\",\"estado_liquidacion\":\"pendiente\",\"fin\":\"2026-12-08T03:23:09Z\",\"inicio\":\"2026-12-08T01:23:09Z\",\"monto_acordado\":40,\"monto_proveedor\":36,\"oferta_id\":7,\"reserva_id\":6},{\"comision_app\":5,\"estado\":\"pagada\",\"estado_liquidacion\":\"pendiente\",\"fin\":\"2026-12-09T03:58:06Z\",\"inicio\":\"2026-12-09T01:58:06Z\",\"monto_acordado\":50,\"monto_proveedor\":45,\"oferta_id\":8,\"reserva_id\":7}]}"}],"structuredContent":{"reservas":[{"comision_app":5,"estado":"confirmada","estado_liquidacion":"pendiente","fin":"2026-12-10T22:00:00Z","inicio":"2026-12-10T20:00:00Z","monto_acordado":50,"monto_proveedor":45,"oferta_id":1,"reserva_id":2},{"comision_app":4,"estado":"pagada","estado_liquidacion":"pendiente","fin":"2026-12-08T03:23:09Z","inicio":"2026-12-08T01:23:09Z","monto_acordado":40,"monto_proveedor":36,"oferta_id":7,"reserva_id":6},{"comision_app":5,"estado":"pagada","estado_liquidacion":"pendiente","fin":"2026-12-09T03:58:06Z","inicio":"2026-12-09T01:58:06Z","monto_acordado":50,"monto_proveedor":45,"oferta_id":8,"reserva_id":7}]}}}
+
+
+
+CONSULTA DE RESERVA
+event: message
+data: {"jsonrpc":"2.0","id":9,"result":{"content":[{"type":"text","text":"{\"comision_app\":4,\"estado\":\"pagada\",\"estado_liquidacion\":\"pendiente\",\"fin\":\"2026-12-08T03:23:09Z\",\"inicio\":\"2026-12-08T01:23:09Z\",\"monto_acordado\":40,\"monto_proveedor\":36,\"oferta_id\":7,\"reserva_id\":6}"}],"structuredContent":{"comision_app":4,"estado":"pagada","estado_liquidacion":"pendiente","fin":"2026-12-08T03:23:09Z","inicio":"2026-12-08T01:23:09Z","monto_acordado":40,"monto_proveedor":36,"oferta_id":7,"reserva_id":6}}}
+
+
+
+OPERACION NO AUTORIZADA
+event: message
+data: {"jsonrpc":"2.0","id":10,"result":{"content":[{"type":"text","text":"403: acceso prohibido"}],"isError":true}}
+
+
+
+VERIFICACION POSTERIOR
+event: message
+data: {"jsonrpc":"2.0","id":11,"result":{"content":[{"type":"text","text":"{\"comision_app\":4,\"estado\":\"pagada\",\"estado_liquidacion\":\"pendiente\",\"fin\":\"2026-12-08T03:23:09Z\",\"inicio\":\"2026-12-08T01:23:09Z\",\"monto_acordado\":40,\"monto_proveedor\":36,\"oferta_id\":7,\"reserva_id\":6}"}],"structuredContent":{"comision_app":4,"estado":"pagada","estado_liquidacion":"pendiente","fin":"2026-12-08T03:23:09Z","inicio":"2026-12-08T01:23:09Z","monto_acordado":40,"monto_proveedor":36,"oferta_id":7,"reserva_id":6}}}
+
+
