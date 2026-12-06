@@ -59,12 +59,30 @@ Se registran las operaciones mediante slog.
 - capturas/06-seguridad-mcp.txt
 - capturas/07-herramientas-mcp.txt
 
+## Validacion de integracion
+
+- Inicializacion HTTP autenticada: HTTP 200.
+- Notificacion de inicializacion: HTTP 202.
+- Descubrimiento de cuatro herramientas: correcto.
+- Consultas y filtros con PostgreSQL: correcto.
+- Segundo cliente sin acceso a reservas ajenas.
+- Creacion de reserva 8 mediante MCP: correcto.
+- Oferta utilizada: 9.
+- Monto acordado: 60 USD.
+- Comision: 6 USD.
+- Monto del proveedor: 54 USD.
+- Confirmacion mediante administrador: correcto.
+- Notificacion WebSocket recibida por el cliente.
+- Persistencia en PostgreSQL verificada.
+
+## Evidencias adicionales
+
+- capturas/08-mcp-http.txt
+- capturas/09-mcp-propiedad.txt
+- capturas/10-mcp-escritura-websocket.txt
+
 ## Pendientes de validacion
 
-- Creacion de reservas mediante MCP.
-- Cambio de estado autorizado.
-- Transporte HTTP con JWT valido.
-- Notificaciones WebSocket originadas desde MCP.
 - Prueba mediante MCP Inspector.
 - Despliegue HTTPS.
 
@@ -72,3 +90,4 @@ Se registran las operaciones mediante slog.
 
 Se utilizo ChatGPT como apoyo en la implementacion,
 documentacion y pruebas del servidor MCP.
+

@@ -1,0 +1,28 @@
+﻿HITO 3 - MCP OPERACIONES DE ESCRITURA
+Fecha: 2026-12-06 01:28:01
+
+OFERTA CREADA: 9
+RESERVA CREADA: 8
+
+CREACION MEDIANTE MCP
+event: message
+data: {"jsonrpc":"2.0","id":16,"result":{"content":[{"type":"text","text":"{\"comision_app\":6,\"estado\":\"pendiente\",\"estado_liquidacion\":\"pendiente\",\"fin\":\"2026-12-10T03:23:34-05:00\",\"inicio\":\"2026-12-10T01:23:31-05:00\",\"monto_acordado\":60,\"monto_proveedor\":54,\"oferta_id\":9,\"reserva_id\":8}"}],"structuredContent":{"comision_app":6,"estado":"pendiente","estado_liquidacion":"pendiente","fin":"2026-12-10T03:23:34-05:00","inicio":"2026-12-10T01:23:31-05:00","monto_acordado":60,"monto_proveedor":54,"oferta_id":9,"reserva_id":8}}}
+
+
+
+CONFIRMACION MEDIANTE MCP
+event: message
+data: {"jsonrpc":"2.0","id":17,"result":{"content":[{"type":"text","text":"{\"comision_app\":6,\"estado\":\"confirmada\",\"estado_liquidacion\":\"pendiente\",\"fin\":\"2026-12-10T08:23:34Z\",\"inicio\":\"2026-12-10T06:23:31Z\",\"monto_acordado\":60,\"monto_proveedor\":54,\"oferta_id\":9,\"reserva_id\":8}"}],"structuredContent":{"comision_app":6,"estado":"confirmada","estado_liquidacion":"pendiente","fin":"2026-12-10T08:23:34Z","inicio":"2026-12-10T06:23:31Z","monto_acordado":60,"monto_proveedor":54,"oferta_id":9,"reserva_id":8}}}
+
+
+
+NOTIFICACION WEBSOCKET
+{"estado":"confirmada","evento":"reserva_estado_actualizado","reserva_id":8}
+
+
+VERIFICACION POSTGRESQL
+ reserva_id | oferta_id | monto_acordado | comision_app | monto_proveedor |   estado   
+------------+-----------+----------------+--------------+-----------------+------------
+          8 |         9 |          60.00 |         6.00 |           54.00 | confirmada
+(1 row)
+
