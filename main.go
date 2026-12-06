@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"github.com/uleam-web-2026-2/servA-quijije-franco/internal/cola"
+	"github.com/uleam-web-2026-2/servA-quijije-franco/internal/herramientas"
 	"log"
 	"log/slog"
 	"net/http"
@@ -127,6 +128,7 @@ func NewRouterWithRepo(repo reservas.Repositorio) *chi.Mux {
 
 	r.Group(func(p chi.Router) {
 		p.Use(a.Middleware)
+		p.With(auth.RequireRole("admin", "cliente")).Handle("/mcp", herramientas.Manejador(h.Service, h.Notificar))
 
 		p.Post("/reservas/{id}/pago", h.Pagar)
 		p.Get("/reservas/{id}/pago", h.VerPago)
