@@ -84,3 +84,15 @@ export function cambiarEstado(token, id, estado) {
     body: JSON.stringify({ estado })
   })
 }
+
+export function listarCanchas(token) {
+  return peticion('/canchas', { token })
+}
+
+export function crearReservaDirecta(token, datos) {
+  return peticion('/reservas/directa', {
+    token,
+    method: 'POST',
+    body: JSON.stringify(datos)
+  })
+}

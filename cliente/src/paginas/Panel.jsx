@@ -1,4 +1,5 @@
-﻿import AdministrarReserva from '../componentes/AdministrarReserva'
+﻿import NuevaReserva from '../componentes/NuevaReserva'
+import AdministrarReserva from '../componentes/AdministrarReserva'
 import Pago from '../componentes/Pago'
 import Inteligencia from '../componentes/Inteligencia'
 import Reportes from '../componentes/Reportes'
@@ -60,7 +61,11 @@ export default function Panel({ sesion, salir }) {
         <h1>{sesion.rol === 'admin' ? 'Administracion' : 'Mis reservas'}</h1>
         <p>Consulta y gestiona tus reservas deportivas.</p>
 
-        <section className="estadisticas">
+        {sesion.rol === 'cliente' && (
+  <NuevaReserva token={sesion.token} actualizar={cargar} />
+)}
+
+<section className="estadisticas">
           <article>
             <span>Total reservas</span>
             <strong>{reservas.length}</strong>
@@ -127,5 +132,6 @@ export default function Panel({ sesion, salir }) {
     </div>
   )
 }
+
 
 

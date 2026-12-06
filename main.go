@@ -131,6 +131,14 @@ func NewRouterWithRepo(repo reservas.Repositorio) *chi.Mux {
 
 	r.Group(func(p chi.Router) {
 		p.Use(a.Middleware)
+
+		if sqlRepo, ok := repo.(reservas.SQLRepositorio); ok {
+			directa := httpapi.ReservaDirectaHandler{DB: sqlRepo.DB}
+
+			p.With(auth.RequireRole("cliente")).Get("/canchas", directa.Canchas)
+
+			p.With(auth.RequireRole("cliente")).Post("/reservas/directa", directa.Crear)
+		}
 		p.With(auth.RequireRole("cliente")).Post("/ia/recomendar", ia.Manejador(ia.DesdeEntorno()))
 		p.With(auth.RequireRole("admin")).Post("/graphql", reportes.Manejador(h.Service))
 		p.With(auth.RequireRole("admin", "cliente")).Handle("/mcp", herramientas.Manejador(h.Service, h.Notificar))

@@ -365,3 +365,36 @@ button:disabled {
   opacity: 0.6;
   cursor: not-allowed;
 }
+
+.nueva-reserva {
+  background: white;
+  border: 1px solid #dce5df;
+  border-radius: 16px;
+  padding: 24px;
+  margin: 24px 0;
+}
+
+.campos-reserva {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+  margin: 20px 0;
+}
+
+.campos-reserva label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.nueva-reserva button {
+  margin-top: 12px;
+}
+
+.nueva-reserva select,
+.nueva-reserva input {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #dce5df;
+  border-radius: 8px;
+}

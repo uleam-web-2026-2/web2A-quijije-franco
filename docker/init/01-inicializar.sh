@@ -91,3 +91,8 @@ psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname reservas_deportivas
 GRANT INSERT ON public.usuarios, public.clientes TO reservas_app;
 GRANT USAGE, SELECT ON SEQUENCE public.usuarios_usuario_id_seq, public.clientes_cliente_id_seq TO reservas_app;
 SQL
+
+
+psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname reservas_deportivas <<'SQL'
+GRANT INSERT ON public.solicitudes, public.ofertas TO reservas_app;
+SQL
