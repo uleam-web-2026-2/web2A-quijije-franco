@@ -33,3 +33,112 @@ La comisión se calcula al crear la reserva como 10% del monto acordado y el pro
 La ficha conserva las diez entidades y sus relaciones. Se documenta aquí, y debe mantenerse también en la sección 7 de la ficha, que Reserva es la entidad principal demostrada porque es la entidad con máquina de estados; Solicitud y Oferta permanecen como flujo de negocio y sus endpoints no implementados están marcados `(plan)`. Esta elección no elimina Solicitud, Oferta ni Pago.
 
 El cambio de Reserva a `confirmada` no es solo una autorización de rol: el servicio consulta Pago por `oferta_id` y exige `estado = verificado`. Las rutas heredadas `/tickets` y `/explotar` se retiraron de la API de reservas para no mezclar el ejemplo de mesa de ayuda con el negocio deportivo.
+
+# Decisiones del Hito 3
+
+## Arquitectura de pagos
+
+Se implemento un microservicio independiente en Go,
+ubicado en el directorio pagos/.
+
+La API principal administra las reservas y las
+solicitudes de pago. El microservicio procesa los
+cobros mediante una pasarela simulada.
+
+## Comunicacion asincrona
+
+Se utiliza PostgreSQL como cola persistente de mensajes.
+
+Los eventos utilizados son:
+
+- cobro_pedido
+- cobro_resuelto
+
+La API responde HTTP 202 sin esperar el resultado
+del microservicio.
+
+Los consumidores utilizan FOR UPDATE SKIP LOCKED
+para coordinar el procesamiento de mensajes.
+
+## Idempotencia
+
+Cada solicitud posee una clave unica.
+
+La tabla cobros utiliza esta clave como llave primaria
+para evitar registros duplicados.
+
+Los resultados terminales pueden publicarse nuevamente
+sin repetir el cobro en el flujo normal.
+
+## Estados
+
+Una solicitud de pago puede estar pendiente,
+aprobada o rechazada.
+
+Un pago aprobado cambia la reserva a pagada.
+
+Un pago rechazado permite realizar otro intento
+mientras la reserva siga siendo pagable.
+
+## WebSocket
+
+Se implementaron los eventos:
+
+- reserva_estado_actualizado
+- pago_aprobado
+- pago_rechazado
+
+Las notificaciones se restringen al administrador
+y al propietario autorizado de la reserva.
+
+## Seguridad
+
+Se utilizan JWT, consultas parametrizadas,
+control de propietarios y limitacion de solicitudes.
+
+El microservicio dispone de los roles pagos_app
+y pagos_cola con permisos restringidos.
+
+No se almacenan tarjetas completas en la tabla cobros.
+La pasarela utiliza exclusivamente tarjetas de prueba.
+
+## Docker
+
+Docker Compose administra tres servicios:
+
+- db: PostgreSQL
+- api: API principal
+- pagos: microservicio de cobros
+
+El script docker/init/01-inicializar.sh automatiza
+la creacion inicial de bases, tablas y permisos.
+
+Se verifico una instalacion con un volumen independiente
+sin eliminar la base de datos original.
+
+## Resiliencia
+
+Se comprobo que la API permanece disponible cuando
+el microservicio de pagos se detiene.
+
+Los mensajes pendientes se procesan cuando
+el microservicio vuelve a estar disponible.
+
+## Limitaciones pendientes
+
+La pasarela es simulada y no realiza cargos reales.
+
+Se debe verificar el analisis de vulnerabilidades
+en GitHub Actions y los eventos WebSocket en ejecucion.
+
+La API principal todavia requiere separar los permisos
+de migracion y los permisos de ejecucion.
+
+Se debe revisar la recuperacion concurrente de cobros
+interrumpidos y la distribucion de descuentos.
+
+## Uso de inteligencia artificial
+
+Se utilizo ChatGPT como apoyo para implementar,
+revisar, documentar y probar los componentes del Hito 3.
+
