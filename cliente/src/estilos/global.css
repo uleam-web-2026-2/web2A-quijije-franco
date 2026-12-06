@@ -1,0 +1,346 @@
+﻿:root {
+  font-family: Inter, Arial, sans-serif;
+  color: #182b22;
+  background: #f4f7f5;
+  font-synthesis: none;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+button, input, select {
+  font: inherit;
+}
+
+button {
+  border: 0;
+  border-radius: 10px;
+  padding: 13px 20px;
+  background: #16834e;
+  color: white;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #106c40;
+}
+
+button:disabled {
+  opacity: .6;
+  cursor: wait;
+}
+
+input {
+  width: 100%;
+  padding: 14px;
+  border: 1px solid #d7e0da;
+  border-radius: 10px;
+  background: #fff;
+}
+
+input:focus {
+  outline: 2px solid #16834e;
+}
+
+h1, h2, h3 {
+  margin-top: 0;
+}
+
+p {
+  color: #68796f;
+  line-height: 1.6;
+}
+
+.marca {
+  font-size: 27px;
+  font-weight: 800;
+  letter-spacing: -1px;
+}
+
+.etiqueta {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  color: #16834e;
+}
+
+.login-layout {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+
+.login-banner {
+  padding: 60px;
+  color: white;
+  background: linear-gradient(145deg, #10251c, #126a40);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.login-banner h1 {
+  font-size: clamp(42px, 6vw, 82px);
+  line-height: 1.05;
+  margin: 24px 0;
+}
+
+.login-banner p {
+  color: #c2e0ce;
+  max-width: 480px;
+  font-size: 18px;
+}
+
+.login-banner .etiqueta {
+  color: #9fe6ba;
+}
+
+.login-panel {
+  display: grid;
+  place-items: center;
+  padding: 40px;
+  background: white;
+}
+
+.login-form {
+  width: 100%;
+  max-width: 400px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.login-form h2 {
+  font-size: 34px;
+  margin: 5px 0;
+}
+
+.login-form label {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.error {
+  padding: 14px;
+  background: #fff0f0;
+  color: #a42626;
+  border-radius: 8px;
+}
+
+.navbar {
+  padding: 18px 5%;
+  background: #10251c;
+  color: white;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+}
+
+.usuario {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+}
+
+.secundario {
+  background: #e5eee8;
+  color: #185735;
+}
+
+.secundario:hover {
+  background: #d3e6da;
+}
+
+.contenido {
+  max-width: 1200px;
+  margin: auto;
+  padding: 40px 24px;
+}
+
+.contenido h1 {
+  font-size: 36px;
+  margin: 15px 0;
+}
+
+.estadisticas {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
+  margin: 30px 0;
+}
+
+.estadisticas article, .reserva {
+  background: white;
+  padding: 24px;
+  border: 1px solid #e0e8e2;
+  border-radius: 16px;
+}
+
+.estadisticas strong {
+  display: block;
+  font-size: 36px;
+  color: #16834e;
+  margin-top: 12px;
+}
+
+.encabezado-lista {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.encabezado-lista h2,
+.encabezado-lista h3 {
+  margin: 0;
+}
+
+.reservas-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 18px;
+  margin-top: 20px;
+}
+
+.estado {
+  font-size: 12px;
+  background: #e9ecea;
+  padding: 7px 10px;
+  border-radius: 20px;
+  text-transform: capitalize;
+}
+
+.estado.pagada, .estado.confirmada {
+  background: #dcf5e5;
+  color: #126a40;
+}
+
+.estado.pendiente {
+  background: #fff2cf;
+  color: #896300;
+}
+
+.estado.cancelada {
+  background: #ffe5e5;
+  color: #a42626;
+}
+
+.precio {
+  font-size: 26px;
+  color: #16834e;
+}
+
+@media (max-width: 700px) {
+  .login-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .login-banner {
+    padding: 30px;
+    gap: 25px;
+  }
+
+  .login-banner h1 {
+    font-size: 42px;
+  }
+
+  .login-panel {
+    padding: 35px 24px;
+  }
+
+  .estadisticas {
+    grid-template-columns: 1fr;
+  }
+
+  .navbar {
+    flex-wrap: wrap;
+  }
+
+  .marca {
+    font-size: 23px;
+  }
+}
+
+.modulo {
+  background: white;
+  border: 1px solid #e0e8e2;
+  border-radius: 16px;
+  padding: 28px;
+  margin-top: 30px;
+}
+
+.modulo h2 {
+  margin: 12px 0;
+}
+
+.modulo-pago {
+  border-top: 1px solid #e0e8e2;
+  padding-top: 18px;
+  margin-top: 20px;
+}
+
+.modulo-pago button {
+  width: 100%;
+  margin-top: 10px;
+}
+
+.formulario {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 20px 0;
+  max-width: 650px;
+}
+
+.formulario label {
+  font-weight: 600;
+  font-size: 14px;
+}
+
+select {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #d7e0da;
+  border-radius: 10px;
+  background: white;
+}
+
+.resultado-ia {
+  background: #edf8f0;
+  border: 1px solid #cce7d5;
+  border-radius: 12px;
+  padding: 22px;
+  margin-top: 20px;
+}
+
+.respuesta-ia {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+small {
+  line-height: 1.6;
+}
+
+.modulo .error {
+  margin-top: 15px;
+}
+
+@media (max-width: 700px) {
+  .modulo {
+    padding: 18px;
+  }
+
+  .reservas-grid {
+    grid-template-columns: 1fr;
+  }
+}
+

@@ -1,0 +1,128 @@
+﻿import Pago from '../componentes/Pago'
+import Inteligencia from '../componentes/Inteligencia'
+import Reportes from '../componentes/Reportes'
+
+import { useEffect, useState } from 'react'
+import { listarReservas } from '../servicios/api'
+
+const moneda = valor => new Intl.NumberFormat('es-EC', {
+  style: 'currency',
+  currency: 'USD'
+}).format(Number(valor || 0))
+
+export default function Panel({ sesion, salir }) {
+  const [reservas, setReservas] = useState([])
+  const [cargando, setCargando] = useState(true)
+  const [error, setError] = useState('')
+
+  async function cargar() {
+    setCargando(true)
+    setError('')
+
+    try {
+      const resultado = await listarReservas(sesion.token)
+      const lista = Array.isArray(resultado)
+        ? resultado
+        : resultado?.reservas
+
+      if (!Array.isArray(lista)) {
+        throw new Error('Formato de reservas inesperado')
+      }
+
+      setReservas(lista)
+    } catch (err) {
+      setError(err.message)
+      if (err.status === 401) salir()
+    } finally {
+      setCargando(false)
+    }
+  }
+
+  useEffect(() => {
+    cargar()
+  }, [sesion.token])
+
+  return (
+    <div className="dashboard">
+      <header className="navbar">
+        <strong className="marca">SportMatch</strong>
+        <div className="usuario">
+          <span>{sesion.rol}</span>
+          <button className="secundario" onClick={salir}>
+            Cerrar sesion
+          </button>
+        </div>
+      </header>
+
+      <main className="contenido">
+        <span className="etiqueta">PANEL DE CONTROL</span>
+        <h1>{sesion.rol === 'admin' ? 'Administracion' : 'Mis reservas'}</h1>
+        <p>Consulta y gestiona tus reservas deportivas.</p>
+
+        <section className="estadisticas">
+          <article>
+            <span>Total reservas</span>
+            <strong>{reservas.length}</strong>
+          </article>
+          <article>
+            <span>Confirmadas</span>
+            <strong>{reservas.filter(r => r.estado === 'confirmada').length}</strong>
+          </article>
+          <article>
+            <span>Pagadas</span>
+            <strong>{reservas.filter(r => r.estado === 'pagada').length}</strong>
+          </article>
+        </section>
+
+        <div className="encabezado-lista">
+          <h2>Listado de reservas</h2>
+          <button className="secundario" onClick={cargar}>
+            Actualizar
+          </button>
+        </div>
+
+        {error && <div className="error" role="alert">{error}</div>}
+        {cargando && <p>Cargando reservas...</p>}
+
+        {!cargando && !error && reservas.length === 0 && (
+          <p>No tienes reservas registradas.</p>
+        )}
+
+        <section className="reservas-grid">
+          {reservas.map(r => (
+            <article className="reserva" key={r.reserva_id}>
+              <div className="encabezado-lista">
+                <h3>Reserva #{r.reserva_id}</h3>
+                <span className={`estado ${r.estado}`}>
+                  {r.estado}
+                </span>
+              </div>
+              <p>Inicio: {new Date(r.inicio).toLocaleString('es-EC')}</p>
+              <p>Fin: {new Date(r.fin).toLocaleString('es-EC')}</p>
+              <strong className="precio">
+                {moneda(r.monto_acordado)}
+              </strong>
+
+              {sesion.rol === 'cliente' &&
+                ['confirmada', 'pagada'].includes(r.estado) && (
+                  <Pago
+                    reserva={r}
+                    token={sesion.token}
+                    actualizar={cargar}
+                  />
+              )}
+            </article>
+          ))}
+        </section>
+              {sesion.rol === 'cliente' && (
+          <Inteligencia token={sesion.token} />
+        )}
+
+        {sesion.rol === 'admin' && (
+          <Reportes token={sesion.token} />
+        )}
+      </main>
+    </div>
+  )
+}
+
