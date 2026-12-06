@@ -1,0 +1,67 @@
+#!/bin/sh
+set -eu
+
+psql -v ON_ERROR_STOP=1 \
+    --username "$POSTGRES_USER" \
+    --dbname postgres \
+    -v clave_pagos="$CLAVE_PAGOS" \
+    -v clave_cola="$CLAVE_COLA" <<'SQL'
+
+CREATE ROLE pagos_app LOGIN
+PASSWORD :'clave_pagos'
+NOSUPERUSER NOCREATEDB NOCREATEROLE;
+
+CREATE ROLE pagos_cola LOGIN
+PASSWORD :'clave_cola'
+NOSUPERUSER NOCREATEDB NOCREATEROLE;
+
+CREATE DATABASE pagos;
+
+GRANT CONNECT ON DATABASE pagos TO pagos_app;
+
+GRANT CONNECT ON DATABASE reservas_deportivas TO pagos_cola;
+
+SQL
+
+psql -v ON_ERROR_STOP=1 \
+    --username "$POSTGRES_USER" \
+    --dbname reservas_deportivas \
+    -f /migraciones/001_init.sql
+
+psql -v ON_ERROR_STOP=1 \
+    --username "$POSTGRES_USER" \
+    --dbname reservas_deportivas \
+    -f /migraciones/002_pagos.sql
+
+psql -v ON_ERROR_STOP=1 \
+    --username "$POSTGRES_USER" \
+    --dbname reservas_deportivas <<'SQL'
+
+GRANT USAGE ON SCHEMA cola TO pagos_cola;
+
+GRANT SELECT, INSERT, UPDATE
+ON cola.mensajes TO pagos_cola;
+
+GRANT USAGE, SELECT
+ON ALL SEQUENCES IN SCHEMA cola TO pagos_cola;
+
+SQL
+
+psql -v ON_ERROR_STOP=1 \
+    --username "$POSTGRES_USER" \
+    --dbname pagos \
+    -f /migraciones-pagos/001_init.sql
+
+psql -v ON_ERROR_STOP=1 \
+    --username "$POSTGRES_USER" \
+    --dbname pagos <<'SQL'
+
+GRANT USAGE ON SCHEMA public TO pagos_app;
+
+GRANT SELECT, INSERT, UPDATE
+ON public.cobros TO pagos_app;
+
+GRANT SELECT
+ON public.cupones TO pagos_app;
+
+SQL

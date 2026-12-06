@@ -144,14 +144,12 @@ func (s Servicio) ResolverPago(
 		return err
 	}
 
-	if cambio &&
-		m.Estado == PagoAprobado &&
-		notificar != nil {
-
-		notificar(
-			m.ReservaID,
-			modelos.ReservaPagada,
-		)
+	if cambio && notificar != nil {
+		if m.Estado == PagoAprobado {
+			notificar(m.ReservaID, "pago_aprobado")
+		} else {
+			notificar(m.ReservaID, "pago_rechazado")
+		}
 	}
 
 	return nil

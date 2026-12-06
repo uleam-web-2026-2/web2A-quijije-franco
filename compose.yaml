@@ -6,15 +6,20 @@ services:
       POSTGRES_USER: reservas
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: reservas_deportivas
+      CLAVE_PAGOS: ${CLAVE_PAGOS}
+      CLAVE_COLA: ${CLAVE_COLA}
     ports:
       - "127.0.0.1:5433:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
+      - ./docker/init:/docker-entrypoint-initdb.d:ro
+      - ./internal/db/migrations:/migraciones:ro
+      - ./pagos/db:/migraciones-pagos:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U reservas -d reservas_deportivas"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U reservas -d reservas_deportivas"]
       interval: 5s
       timeout: 5s
-      retries: 10
+      retries: 20
 
   api:
     build: .
