@@ -56,6 +56,13 @@ func (s *Service) Middleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		h := r.Header.Get("Authorization")
 
+		if h == "" && r.URL.Path == "/ws" {
+			protocolos := strings.Split(r.Header.Get("Sec-WebSocket-Protocol"), ",")
+			if len(protocolos) == 2 && strings.TrimSpace(protocolos[0]) == "sportmatch" {
+				h = "Bearer " + strings.TrimSpace(protocolos[1])
+			}
+		}
+
 		if h == "" && r.URL.Path == "/mcp" {
 			if token := r.URL.Query().Get("token"); token != "" {
 				h = "Bearer " + token

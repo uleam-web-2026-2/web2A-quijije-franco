@@ -2,6 +2,8 @@ package ws
 
 import (
 	"net/http"
+	"os"
+	"strings"
 	"sync"
 	"time"
 
@@ -36,6 +38,23 @@ func (h *Hub) Conectar(w http.ResponseWriter, r *http.Request) {
 	}
 
 	upgrader := websocket.Upgrader{
+		Subprotocols: []string{"sportmatch"},
+		CheckOrigin: func(r *http.Request) bool {
+			origen := r.Header.Get("Origin")
+			if origen == "" {
+				return true
+			}
+			permitidos := os.Getenv("ORIGENES_PERMITIDOS")
+			if permitidos == "" {
+				permitidos = "http://localhost:5173,http://localhost:3000"
+			}
+			for _, permitido := range strings.Split(permitidos, ",") {
+				if origen == strings.TrimSpace(permitido) {
+					return true
+				}
+			}
+			return false
+		},
 		ReadBufferSize:  1024,
 		WriteBufferSize: 1024,
 	}

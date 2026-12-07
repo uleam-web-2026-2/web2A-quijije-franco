@@ -96,3 +96,45 @@ export function crearReservaDirecta(token, datos) {
     body: JSON.stringify(datos)
   })
 }
+
+export function conectarWebSocket(token, recibir, estado) {
+  let socket
+  let temporizador
+  let cerrado = false
+
+  function conectar() {
+    if (cerrado) return
+
+    const url = new URL(`${BASE_URL}/ws`)
+    url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
+
+    socket = new WebSocket(url.toString(), ['sportmatch', token])
+
+    socket.onopen = () => estado(true)
+
+    socket.onmessage = mensaje => {
+      try {
+        recibir(JSON.parse(mensaje.data))
+      } catch {
+        console.warn('Evento WebSocket invalido')
+      }
+    }
+
+    socket.onclose = () => {
+      estado(false)
+      if (!cerrado) {
+        temporizador = setTimeout(conectar, 5000)
+      }
+    }
+
+    socket.onerror = () => estado(false)
+  }
+
+  conectar()
+
+  return () => {
+    cerrado = true
+    clearTimeout(temporizador)
+    if (socket) socket.close()
+  }
+}

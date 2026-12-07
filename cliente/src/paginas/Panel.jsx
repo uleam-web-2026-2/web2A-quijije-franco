@@ -1,11 +1,11 @@
-﻿import NuevaReserva from '../componentes/NuevaReserva'
+import NuevaReserva from '../componentes/NuevaReserva'
 import AdministrarReserva from '../componentes/AdministrarReserva'
 import Pago from '../componentes/Pago'
 import Inteligencia from '../componentes/Inteligencia'
 import Reportes from '../componentes/Reportes'
 
 import { useEffect, useState } from 'react'
-import { listarReservas } from '../servicios/api'
+import { listarReservas, conectarWebSocket } from '../servicios/api'
 
 const moneda = valor => new Intl.NumberFormat('es-EC', {
   style: 'currency',
@@ -14,6 +14,8 @@ const moneda = valor => new Intl.NumberFormat('es-EC', {
 
 export default function Panel({ sesion, salir }) {
   const [reservas, setReservas] = useState([])
+  const [conectado, setConectado] = useState(false)
+  const [aviso, setAviso] = useState('')
   const [cargando, setCargando] = useState(true)
   const [error, setError] = useState('')
 
@@ -44,6 +46,15 @@ export default function Panel({ sesion, salir }) {
     cargar()
   }, [sesion.token])
 
+  useEffect(() => {
+    return conectarWebSocket(sesion.token, evento => {
+      if (evento.reserva_id && evento.estado) {
+        setAviso(`Reserva #${evento.reserva_id}: ${evento.estado}`)
+        cargar()
+      }
+    }, setConectado)
+  }, [sesion.token])
+
   return (
     <div className="dashboard">
       <header className="navbar">
@@ -58,6 +69,10 @@ export default function Panel({ sesion, salir }) {
 
       <main className="contenido">
         <span className="etiqueta">PANEL DE CONTROL</span>
+        <p style={{color: conectado ? '#15803d' : '#64748b'}}>
+          {conectado ? '● Conectado en tiempo real' : '○ Reconectando notificaciones'}
+        </p>
+        {aviso && <p role="status" style={{background:'#dcfce7',color:'#166534',padding:12,borderRadius:8}}>{aviso}</p>}
         <h1>{sesion.rol === 'admin' ? 'Administracion' : 'Mis reservas'}</h1>
         <p>Organiza tus partidos, consulta tus reservas y disfruta del deporte.</p>
 
