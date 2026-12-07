@@ -11,7 +11,7 @@ import (
 )
 
 func TestSeguridadIA(t *testing.T) {
-	secreto := rand.Text()
+	secreto := rand.Text() + rand.Text()
 
 	t.Setenv("JWT_SECRET", secreto)
 	t.Setenv("IA_PROVEEDOR", "no_configurado")
