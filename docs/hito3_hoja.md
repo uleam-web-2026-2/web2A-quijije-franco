@@ -267,11 +267,23 @@ Pull request: pendiente.
 - [x] IA desde el servidor con dos proveedores.
 - [x] Servidor MCP con permisos del usuario.
 - [ ] Pull request del cambio anunciado.
-- [ ] Confirmacion de la ultima ejecucion de integracion continua.
+- [x] Pruebas Hito 3 #51 y Seguridad Hito 3 #49 exitosas en commit 7d3edd6.
 
 ## Declaracion de uso de inteligencia artificial
 
 Se utilizo ChatGPT como apoyo para el desarrollo del codigo, generacion de pruebas, correccion de errores, documentacion y preparacion de evidencias.
 
 Los resultados de las pruebas y los datos de uso deben corresponder a ejecuciones reales.
+
+
+
+## Actualizacion de metricas
+
+Al cierre se registro un usuario activo, una primera
+visita y una visualizacion en Google Analytics.
+
+Facebook registro dos reacciones y cero comentarios.
+No se dispone de clics ni atribucion confirmada.
+
+Evidencias en hito3/red_social/ y hito3/capturas/.
 
