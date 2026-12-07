@@ -238,6 +238,106 @@ paths:
           description: Pago no encontrado
         '503':
           description: Servicio no disponible
+  /usuarios:
+    get:
+      operationId: listarUsuarios
+      summary: Listar usuarios sin contrasenas
+      description: Exclusivo del administrador.
+      security: [{bearerAuth: []}]
+      responses: {'200': {description: Usuarios}, '401': {description: Sin token}, '403': {description: Prohibido}}
+  /clientes:
+    get:
+      operationId: listarClientes
+      summary: Listar perfiles de clientes
+      description: Exclusivo del administrador.
+      security: [{bearerAuth: []}]
+      responses: {'200': {description: Clientes}, '401': {description: Sin token}, '403': {description: Prohibido}}
+  /proveedores:
+    get:
+      operationId: listarProveedores
+      summary: Listar proveedores sin informacion bancaria
+      description: Exclusivo del administrador.
+      security: [{bearerAuth: []}]
+      responses: {'200': {description: Proveedores}, '401': {description: Sin token}, '403': {description: Prohibido}}
+  /complejos:
+    get:
+      operationId: listarComplejos
+      summary: Listar complejos deportivos
+      security: [{bearerAuth: []}]
+      responses: {'200': {description: Complejos}, '401': {description: Sin token}, '403': {description: Prohibido}}
+  /ofertas:
+    get:
+      operationId: listarOfertas
+      summary: Listar ofertas autorizadas
+      security: [{bearerAuth: []}]
+      responses: {'200': {description: Ofertas}, '401': {description: Sin token}, '403': {description: Prohibido}}
+  /pagos:
+    get:
+      operationId: listarPagos
+      summary: Listar cobros autorizados
+      security: [{bearerAuth: []}]
+      responses: {'200': {description: Pagos}, '401': {description: Sin token}, '403': {description: Prohibido}}
+  /solicitudes:
+    get:
+      operationId: listarSolicitudes
+      summary: Listar solicitudes autorizadas
+      security: [{bearerAuth: []}]
+      responses: {'200': {description: Solicitudes}, '401': {description: Sin token}, '403': {description: Prohibido}}
+    post:
+      operationId: crearSolicitud
+      summary: Crear solicitud deportiva
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SolicitudEntrada'
+      responses: {'201': {description: Creada}, '401': {description: Sin token}, '403': {description: Prohibido}, '422': {description: Datos invalidos}}
+  /solicitudes/{id}:
+    parameters:
+      - $ref: '#/components/parameters/id'
+    get:
+      operationId: obtenerSolicitud
+      summary: Consultar solicitud autorizada
+      security: [{bearerAuth: []}]
+      responses: {'200': {description: Solicitud}, '400': {description: ID invalido}, '401': {description: Sin token}, '403': {description: Prohibido}, '404': {description: No disponible}}
+    put:
+      operationId: editarSolicitud
+      summary: Editar solicitud abierta sin ofertas
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SolicitudEntrada'
+      responses: {'200': {description: Actualizada}, '400': {description: ID invalido}, '401': {description: Sin token}, '403': {description: Prohibido}, '409': {description: Conflicto}, '422': {description: Datos invalidos}}
+    delete:
+      operationId: cancelarSolicitud
+      summary: Cancelar solicitud abierta propia
+      security: [{bearerAuth: []}]
+      responses: {'204': {description: Cancelada}, '400': {description: ID invalido}, '401': {description: Sin token}, '403': {description: Prohibido}, '409': {description: Conflicto}}
+  /solicitudes/{id}/ofertas:
+    post:
+      operationId: crearOferta
+      summary: Enviar oferta como proveedor
+      security: [{bearerAuth: []}]
+      parameters:
+        - $ref: '#/components/parameters/id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [cancha_id, monto_total, vence_en]
+              properties:
+                cancha_id: {type: integer, minimum: 1}
+                monto_total: {type: number, minimum: 0.01, maximum: 100000}
+                detalle: {type: string, maxLength: 1000}
+                vence_en: {type: string, format: date-time}
+      responses: {'201': {description: Oferta creada}, '400': {description: ID invalido}, '401': {description: Sin token}, '403': {description: Prohibido}, '422': {description: Oferta invalida}}
 components:
   securitySchemes: {bearerAuth: {type: http, scheme: bearer, bearerFormat: JWT}}
   parameters: {id: {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}}
@@ -256,3 +356,12 @@ components:
     Reserva: {type: object, properties: {reserva_id: {type: integer}, oferta_id: {type: integer}, inicio: {type: string, format: date-time}, fin: {type: string, format: date-time}, monto_acordado: {type: number}, comision_app: {type: number}, monto_proveedor: {type: number}, estado: {type: string, enum: [pendiente, confirmada, pagada, completada, cancelada]}, estado_liquidacion: {type: string}, comprobante_liquidacion: {type: string}}}
     Pago: {type: object, properties: {pago_id: {type: integer}, oferta_id: {type: integer}, monto: {type: number}, url_comprobante: {type: string}, estado: {type: string}, fecha_pago: {type: string, format: date-time}}}
 
+
+    SolicitudEntrada:
+      type: object
+      required: [fecha_evento, duracion_minutos, cantidad_personas, presupuesto_maximo]
+      properties:
+        fecha_evento: {type: string, format: date-time}
+        duracion_minutos: {type: integer, minimum: 30, maximum: 480}
+        cantidad_personas: {type: integer, minimum: 1, maximum: 1000}
+        presupuesto_maximo: {type: number, minimum: 0.01, maximum: 100000}

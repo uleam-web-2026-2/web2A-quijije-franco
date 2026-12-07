@@ -102,3 +102,8 @@ psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname reservas_deportivas
 psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname reservas_deportivas <<'SQL'
 GRANT SELECT, INSERT, UPDATE ON public.eventos_conversion TO reservas_app;
 SQL
+
+
+psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname reservas_deportivas <<'SQL'
+GRANT UPDATE ON public.solicitudes TO reservas_app;
+SQL

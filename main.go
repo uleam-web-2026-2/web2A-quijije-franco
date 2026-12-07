@@ -134,6 +134,9 @@ func NewRouterWithRepo(repo reservas.Repositorio) *chi.Mux {
 
 		if sqlRepo, ok := repo.(reservas.SQLRepositorio); ok {
 			directa := httpapi.ReservaDirectaHandler{DB: sqlRepo.DB}
+			catalogos := httpapi.CatalogosHandler{DB: sqlRepo.DB}
+			catalogos.Rutas(p)
+			catalogos.RutasSolicitudes(p)
 
 			p.With(auth.RequireRole("cliente")).Get("/canchas", directa.Canchas)
 
