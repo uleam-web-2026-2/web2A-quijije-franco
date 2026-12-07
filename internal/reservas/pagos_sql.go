@@ -345,6 +345,25 @@ func (r SQLRepositorio) ResolverSolicitud(
 		}
 	}
 
+	if m.Estado == PagoAprobado {
+		_, err = tx.ExecContext(ctx, `
+                    UPDATE eventos_conversion e
+                    SET completado_en = COALESCE(e.completado_en, NOW()),
+                        cupon = COALESCE(e.cupon, NULLIF(p.cupon, ''))
+                    FROM reservas r
+                    JOIN ofertas o ON o.oferta_id = r.oferta_id
+                    JOIN solicitudes s ON s.solicitud_id = o.solicitud_id
+                    JOIN clientes c ON c.cliente_id = s.cliente_id
+                    JOIN solicitudes_pago p ON p.reserva_id = r.reserva_id
+                    WHERE r.reserva_id = $1
+                      AND p.clave = $2
+                      AND e.usuario_id = c.usuario_id
+                `, m.ReservaID, m.Clave)
+		if err != nil {
+			return false, err
+		}
+	}
+
 	if err := tx.Commit(); err != nil {
 		return false, err
 	}

@@ -38,6 +38,7 @@ func OpenAndMigrate(ctx context.Context, url string) (*sql.DB, error) {
 	migraciones := []string{
 		"migrations/001_init.sql",
 		"migrations/002_pagos.sql",
+		"migrations/003_conversion.sql",
 	}
 
 	for _, archivo := range migraciones {

@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"net/mail"
 	"strings"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/uleam-web-2026-2/servA-quijije-franco/internal/respuesta"
@@ -22,8 +23,8 @@ func (h LoginHandler) Registrar(w http.ResponseWriter, r *http.Request) {
 		Nombre   string `json:"nombre"`
 		Correo   string `json:"correo"`
 		Password string `json:"password"`
-		Cedula   string `json:"cedula"`
-		Telefono string `json:"telefono"`
+		Origen   string `json:"origen"`
+		Llegada  string `json:"llegada"`
 	}
 
 	r.Body = http.MaxBytesReader(w, r.Body, 4096)
@@ -35,26 +36,15 @@ func (h LoginHandler) Registrar(w http.ResponseWriter, r *http.Request) {
 
 	in.Nombre = strings.TrimSpace(in.Nombre)
 	in.Correo = strings.ToLower(strings.TrimSpace(in.Correo))
-	in.Cedula = strings.TrimSpace(in.Cedula)
-	in.Telefono = strings.TrimSpace(in.Telefono)
 
 	correo, err := mail.ParseAddress(in.Correo)
 
 	if err != nil || correo.Address != in.Correo ||
 		len(in.Nombre) < 3 || len(in.Nombre) > 100 ||
 		len(in.Correo) > 254 ||
-		len(in.Password) < 8 || len(in.Password) > 72 ||
-		len(in.Cedula) != 10 ||
-		len(in.Telefono) < 7 || len(in.Telefono) > 20 {
+		len(in.Password) < 8 || len(in.Password) > 72 {
 		respuesta.Error(w, 422, "datos_invalidos", "Revisa los datos ingresados")
 		return
-	}
-
-	for _, c := range in.Cedula {
-		if c < '0' || c > '9' {
-			respuesta.Error(w, 422, "cedula_invalida", "La cedula debe contener 10 digitos")
-			return
-		}
 	}
 
 	hash, err := bcrypt.GenerateFromPassword([]byte(in.Password), bcrypt.DefaultCost)
@@ -81,17 +71,37 @@ func (h LoginHandler) Registrar(w http.ResponseWriter, r *http.Request) {
 	if err == nil {
 		_, err = tx.ExecContext(r.Context(), `
             INSERT INTO clientes(usuario_id, cedula, telefono)
-            VALUES($1,$2,$3)
-        `, id, in.Cedula, in.Telefono)
+            VALUES($1,NULL,NULL)
+        `, id)
 	}
 
 	if err != nil {
 		var pgErr *pgconn.PgError
 		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
-			respuesta.Error(w, 409, "duplicado", "Correo o cedula ya registrados")
+			respuesta.Error(w, 409, "duplicado", "Correo ya registrado")
 			return
 		}
 		respuesta.Error(w, 500, "error_interno", "No se pudo registrar")
+		return
+	}
+
+	origen := strings.ToLower(strings.TrimSpace(in.Origen))
+	switch origen {
+	case "instagram", "facebook", "tiktok", "linkedin":
+	default:
+		origen = "directo"
+	}
+
+	llegada, e := time.Parse(time.RFC3339, in.Llegada)
+	if e != nil || llegada.After(time.Now()) || llegada.Before(time.Now().Add(-30*24*time.Hour)) {
+		llegada = time.Now()
+	}
+
+	if _, err := tx.ExecContext(r.Context(), `
+                INSERT INTO eventos_conversion(usuario_id, origen, llegada_en)
+                VALUES($1,$2,$3)
+        `, id, origen, llegada); err != nil {
+		respuesta.Error(w, 500, "error_interno", "No se pudo completar el registro")
 		return
 	}
 

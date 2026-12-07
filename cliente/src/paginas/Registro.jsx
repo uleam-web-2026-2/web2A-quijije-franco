@@ -1,12 +1,11 @@
-import { useState } from 'react'
+﻿import { useState } from 'react'
 import { peticion } from '../servicios/api'
 
 export default function Registro({ volver }) {
   const [datos, setDatos] = useState({
     nombre: '',
     correo: '',
-    cedula: '',
-    telefono: '',
+
     password: ''
   })
 
@@ -30,7 +29,7 @@ export default function Registro({ volver }) {
     try {
       await peticion('/registro', {
         method: 'POST',
-        body: JSON.stringify(datos)
+        body: JSON.stringify({ ...datos, origen: sessionStorage.getItem("sportmatch_origen") || "directo", llegada: sessionStorage.getItem("sportmatch_llegada") || new Date().toISOString() })
       })
       setMensaje('Cuenta creada correctamente. Ya puedes iniciar sesion.')
     } catch (err) {
@@ -53,7 +52,7 @@ export default function Registro({ volver }) {
 
       <section className="login-panel">
         <form className="login-form" onSubmit={registrar}>
-          <h2>Crear cuenta</h2>
+          <h2>Crear cuenta</h2><p>Solo necesitas tu nombre, correo y contraseña.</p><p><a href="/privacidad.html" target="_blank" rel="noopener noreferrer">Política de privacidad</a></p>
 
           <label htmlFor="nombre">Nombre completo</label>
           <input id="nombre" name="nombre" value={datos.nombre}
@@ -63,15 +62,9 @@ export default function Registro({ volver }) {
           <input id="correo" name="correo" type="email"
             value={datos.correo} onChange={cambiar} required />
 
-          <label htmlFor="cedula">Cedula</label>
-          <input id="cedula" name="cedula" inputMode="numeric"
-            pattern="[0-9]{10}" maxLength={10}
-            value={datos.cedula} onChange={cambiar} required />
+          
 
-          <label htmlFor="telefono">Telefono</label>
-          <input id="telefono" name="telefono" type="tel"
-            minLength={7} maxLength={20}
-            value={datos.telefono} onChange={cambiar} required />
+          
 
           <label htmlFor="password">Contrasena</label>
           <input id="password" name="password" type="password"
@@ -93,3 +86,4 @@ export default function Registro({ volver }) {
     </main>
   )
 }
+
