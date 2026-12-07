@@ -142,3 +142,73 @@ interrumpidos y la distribucion de descuentos.
 Se utilizo ChatGPT como apoyo para implementar,
 revisar, documentar y probar los componentes del Hito 3.
 
+
+## Hito 3 - Decisiones complementarias
+
+### Cliente web
+
+Se eligio React y Vite para proporcionar acceso desde
+computadoras y dispositivos moviles mediante el navegador.
+
+El cliente consume la API REST y los reportes GraphQL.
+La logica de negocio y los permisos permanecen en el servidor.
+
+### Despliegue
+
+Se utiliza Render para alojar los servicios y Neon para
+la persistencia de datos mediante PostgreSQL.
+
+La comunicacion publica utiliza HTTPS.
+
+Los servicios gratuitos pueden presentar arranques en frio.
+
+### GraphQL
+
+Se utiliza GraphQL para reportes administrativos que
+requieren consultar diferentes indicadores.
+
+Se limita la profundidad a ocho niveles y se restringe
+el acceso al rol administrador.
+
+### MCP
+
+Se utiliza el SDK oficial de Go con transporte Streamable HTTP.
+
+Las herramientas reutilizan los servicios de negocio.
+La identidad y los permisos se validan en el servidor.
+
+### Inteligencia artificial
+
+Se implementaron adaptadores para Gemini y Groq.
+
+El proveedor se selecciona mediante variables de entorno.
+Las claves permanecen exclusivamente en el servidor.
+
+Se aplican limites de solicitudes y tiempo de espera.
+No se envian datos personales al modelo.
+
+### Privacidad y conversiones
+
+El registro no solicita cedula ni telefono.
+
+La referencia de origen se conserva para medir conversiones.
+Google Analytics requiere consentimiento del visitante.
+
+Los pagos son exclusivamente simulados.
+
+### Contrato publico
+
+OpenAPI describe las operaciones implementadas.
+Redocly permite validar y generar la documentacion HTML.
+
+### Limitaciones actuales
+
+El WebSocket fue probado mediante un cliente autenticado.
+La integracion automatica con el navegador sigue pendiente.
+
+Las conversiones tecnicas no equivalen a conversiones
+organicas de usuarios externos.
+
+La recuperacion concurrente de cobros y la distribucion
+de descuentos requieren revision adicional.
+
