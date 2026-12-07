@@ -1,6 +1,7 @@
 package main
 
 import (
+	"crypto/rand"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -10,7 +11,7 @@ import (
 )
 
 func TestSeguridadIA(t *testing.T) {
-	secreto := "secreto-de-pruebas-ia-12345678901234567890"
+	secreto := rand.Text()
 
 	t.Setenv("JWT_SECRET", secreto)
 	t.Setenv("IA_PROVEEDOR", "no_configurado")
