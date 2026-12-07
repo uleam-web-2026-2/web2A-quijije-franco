@@ -1,11 +1,148 @@
-﻿openapi: 3.0.3
+openapi: 3.0.3
 info:
   title: API de reservas deportivas
   version: 3.0.0
   description: Plataforma de subasta inversa para reservar canchas deportivas.
 servers:
+  - url: https://sportmatch-api-95ip.onrender.com
   - url: http://localhost:8081
 paths:
+  /salud:
+    get:
+      operationId: consultarSalud
+      summary: Verificar disponibilidad de la API
+      security: []
+      responses:
+        '200': {description: Servicio disponible}
+  /registro:
+    post:
+      operationId: registrarCliente
+      summary: Registrar cliente sin cedula ni telefono
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [nombre, correo, password]
+              properties:
+                nombre: {type: string, minLength: 3, maxLength: 100}
+                correo: {type: string, format: email}
+                password: {type: string, format: password, minLength: 8, maxLength: 72}
+                origen: {type: string, enum: [directo, facebook, instagram, tiktok, linkedin]}
+                llegada: {type: string, format: date-time}
+      responses:
+        '201': {description: Cliente registrado}
+        '400': {description: JSON invalido}
+        '409': {description: Correo duplicado}
+        '422': {description: Datos invalidos}
+        '429': {description: Limite de solicitudes}
+        '503': {description: Registro no disponible}
+  /canchas:
+    get:
+      operationId: listarCanchas
+      summary: Consultar canchas y precios
+      security: [{bearerAuth: []}]
+      responses:
+        '200': {description: Listado de canchas}
+        '401': {description: Sin token}
+        '403': {description: Rol no autorizado}
+  /reservas/directa:
+    post:
+      operationId: crearReservaDirecta
+      summary: Reservar una cancha directamente
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [cancha_id, inicio, duracion, personas]
+              properties:
+                cancha_id: {type: integer, minimum: 1}
+                inicio: {type: string, format: date-time}
+                duracion: {type: integer, enum: [60, 120, 180]}
+                personas: {type: integer, minimum: 1}
+      responses:
+        '201': {description: Reserva creada}
+        '401': {description: Sin token}
+        '403': {description: Acceso prohibido}
+        '404': {description: Cancha no encontrada}
+        '409': {description: Horario ocupado}
+        '422': {description: Datos invalidos}
+  /ia/recomendar:
+    post:
+      operationId: recomendarConIA
+      summary: Recomendar una actividad deportiva
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [deporte, presupuesto, participantes]
+              properties:
+                deporte: {type: string}
+                presupuesto: {type: number, example: 30}
+                participantes: {type: integer, example: 10}
+      responses:
+        '200': {description: Recomendacion o respuesta alternativa}
+        '401': {description: Sin token}
+        '403': {description: Rol no autorizado}
+        '422': {description: Datos invalidos}
+        '429': {description: Limite de solicitudes}
+  /graphql:
+    post:
+      operationId: consultarReportes
+      summary: Consultar reportes administrativos
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [query]
+              properties:
+                query: {type: string}
+      responses:
+        '200': {description: Resultado GraphQL}
+        '400': {description: Consulta invalida}
+        '401': {description: Sin token}
+        '403': {description: Rol no autorizado}
+  /mcp:
+    post:
+      operationId: ejecutarMCP
+      summary: Servidor MCP mediante Streamable HTTP
+      security: [{bearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                jsonrpc: {type: string, example: '2.0'}
+                method: {type: string}
+                id: {type: integer}
+                params: {type: object}
+      responses:
+        '200': {description: Respuesta MCP}
+        '202': {description: Notificacion aceptada}
+        '401': {description: Sin token}
+        '403': {description: Acceso prohibido}
+  /ws:
+    get:
+      operationId: conectarWebSocket
+      summary: Notificaciones de reservas mediante WebSocket
+      security: [{bearerAuth: []}]
+      responses:
+        '101': {description: Conexion WebSocket}
+        '401': {description: Sin token}
+
   /login:
     post:
       operationId: login
@@ -42,22 +179,6 @@ paths:
       parameters: [{$ref: '#/components/parameters/id'}]
       requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/CambioEstado'}}}}
       responses: {'200': {description: Actualizada}, '401': {description: Sin token}, '403': {description: Rol no autorizado}, '422': {description: Transición prohibida o Pago no verificado}}
-  /solicitudes:
-    get: {operationId: listarSolicitudes, summary: Listar solicitudes (plan), security: [{bearerAuth: []}], responses: {'200': {description: Plan}, '401': {description: Sin token}}}
-    post: {operationId: crearSolicitud, summary: Crear solicitud (plan), security: [{bearerAuth: []}], responses: {'201': {description: Plan}, '401': {description: Sin token}, '403': {description: Rol no autorizado}, '422': {description: Datos inválidos}}}
-  /solicitudes/{id}:
-    get: {operationId: obtenerSolicitud, summary: Obtener solicitud (plan), security: [{bearerAuth: []}], parameters: [{$ref: '#/components/parameters/id'}], responses: {'200': {description: Plan}, '401': {description: Sin token}, '403': {description: Prohibido}, '404': {description: No encontrada}}}
-    put: {operationId: editarSolicitud, summary: Editar solicitud (plan), security: [{bearerAuth: []}], parameters: [{$ref: '#/components/parameters/id'}], responses: {'200': {description: Plan}, '401': {description: Sin token}, '403': {description: Prohibido}, '409': {description: Conflicto}, '422': {description: Inválida}}}
-    delete: {operationId: cancelarSolicitud, summary: Cancelar solicitud (plan), security: [{bearerAuth: []}], parameters: [{$ref: '#/components/parameters/id'}], responses: {'204': {description: Plan}, '401': {description: Sin token}, '403': {description: Prohibido}, '409': {description: Conflicto}}}
-  /solicitudes/{id}/ofertas:
-    post: {operationId: crearOferta, summary: Enviar oferta (plan), security: [{bearerAuth: []}], parameters: [{$ref: '#/components/parameters/id'}], responses: {'201': {description: Plan}, '401': {description: Sin token}, '403': {description: Prohibido}, '404': {description: No encontrada}, '422': {description: Inválida}}}
-  /usuarios: {get: {operationId: listarUsuarios, summary: Usuarios (plan), security: [{bearerAuth: []}], responses: {'200': {description: Plan}, '401': {description: Sin token}}}}
-  /clientes: {get: {operationId: listarClientes, summary: Clientes (plan), security: [{bearerAuth: []}], responses: {'200': {description: Plan}, '401': {description: Sin token}}}}
-  /proveedores: {get: {operationId: listarProveedores, summary: Proveedores (plan), security: [{bearerAuth: []}], responses: {'200': {description: Plan}, '401': {description: Sin token}}}}
-  /complejos: {get: {operationId: listarComplejos, summary: Complejos (plan), security: [{bearerAuth: []}], responses: {'200': {description: Plan}, '401': {description: Sin token}}}}
-  /canchas: {get: {operationId: listarCanchas, summary: Canchas (plan), security: [{bearerAuth: []}], responses: {'200': {description: Plan}, '401': {description: Sin token}}}}
-  /ofertas: {get: {operationId: listarOfertas, summary: Ofertas (plan), security: [{bearerAuth: []}], responses: {'200': {description: Plan}, '401': {description: Sin token}}}}
-  /pagos: {get: {operationId: listarPagos, summary: Pagos (plan), security: [{bearerAuth: []}], responses: {'200': {description: Plan}, '401': {description: Sin token}}}}
   /reservas/{id}/pago:
     post:
       operationId: solicitarPagoReserva
