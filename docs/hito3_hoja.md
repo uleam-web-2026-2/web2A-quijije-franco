@@ -1,4 +1,4 @@
-﻿# Hito 3 - SportMatch
+# Hito 3 - SportMatch
 
 Aplicaciones Web II - ULEAM 2026-2
 
@@ -131,7 +131,7 @@ La conexion requiere autenticacion.
 
 Se comprobo la recepcion de avisos mediante un cliente WebSocket de prueba.
 
-Pendiente: verificar la actualizacion automatica desde el navegador.
+Conexion WebSocket verificada desde el navegador en produccion. Pendiente comprobar la recepcion automatica de eventos sin recargar.
 
 Evidencia: hito3/capturas/10-mcp-escritura-websocket.txt.
 
@@ -240,7 +240,7 @@ Evidencias: hito3/red_social/.
 
 ## 9. El cambio anunciado
 
-Pendiente de incorporar el requerimiento oficial del docente.
+Requerimiento oficial recibido. Su implementacion se realizara en la rama cambio-del-cliente, separada de la entrega del domingo.
 
 La prediccion se documentara antes del primer commit de implementacion.
 
@@ -287,3 +287,68 @@ No se dispone de clics ni atribucion confirmada.
 
 Evidencias en hito3/red_social/ y hito3/capturas/.
 
+
+
+## 11. Verificaciones finales del domingo
+
+Fecha: 6 de diciembre de 2026.
+
+### Contrato HTTP
+
+Se incorporaron las doce operaciones pendientes:
+
+| Metodo | Ruta |
+|---|---|
+| GET | /usuarios |
+| GET | /clientes |
+| GET | /proveedores |
+| GET | /complejos |
+| GET | /ofertas |
+| GET | /pagos |
+| GET | /solicitudes |
+| POST | /solicitudes |
+| GET | /solicitudes/{id} |
+| PUT | /solicitudes/{id} |
+| DELETE | /solicitudes/{id} |
+| POST | /solicitudes/{id}/ofertas |
+
+El contrato OpenAPI fue actualizado y validado con Redocly.
+
+Las siete consultas administrativas respondieron HTTP 200
+en produccion con autenticacion de administrador.
+
+Las rutas protegidas rechazaron peticiones sin token con HTTP 401.
+
+Las operaciones de escritura requieren pruebas funcionales adicionales.
+
+### Seguridad
+
+- Gitleaks: cero hallazgos en el codigo escaneado.
+- Codigo de salida: 0.
+- Claves de ejemplo de IA sin valores reales.
+- Clave JWT de pruebas generada dinamicamente.
+- Pruebas de Go aprobadas.
+- Los hallazgos historicos requieren clasificacion independiente.
+
+### WebSocket
+
+Conexion autenticada comprobada en el navegador de produccion.
+
+Evidencia: hito3/capturas/28-websocket-publico.png.
+
+### Evidencias adicionales
+
+- hito3/capturas/25-rutas-publicas.txt
+- hito3/capturas/26-gitleaks-codigo.txt
+- hito3/capturas/27-rutas-admin.txt
+- hito3/capturas/28-websocket-publico.png
+
+### Pendientes reconocidos
+
+- Confirmacion final de permisos de Neon.
+- Pruebas funcionales de escritura.
+- Actualizacion automatica del navegador mediante eventos.
+- Confirmacion del consentimiento pendiente.
+- Conversiones externas verificadas.
+- Confirmacion de CI del ultimo commit.
+- Cambio del cliente en su rama independiente.
