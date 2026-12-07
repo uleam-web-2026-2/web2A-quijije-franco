@@ -9,9 +9,74 @@
   <meta property="og:type" content="website" />
   <meta name="theme-color" content="#10251c" />
   <title>SportMatch | Reservas deportivas</title>
+<!-- ANALITICA SPORTMATCH -->
+<script>
+(function () {
+  function activarAnalytics() {
+    if (window.analyticsActivado) return;
+    window.analyticsActivado = true;
+
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function () {
+      window.dataLayer.push(arguments);
+    };
+
+    var script = document.createElement('script');
+    script.async = true;
+    script.src = 'https://www.googletagmanager.com/gtag/js?id=G-JNNMJQBEMN';
+    document.head.appendChild(script);
+
+    gtag('js', new Date());
+    gtag('config', 'G-JNNMJQBEMN', {
+      allow_google_signals: false,
+      allow_ad_personalization_signals: false
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    var permiso = localStorage.getItem('sportmatch_analytics');
+
+    if (permiso === 'si') {
+      activarAnalytics();
+    }
+
+    var panel = document.createElement('div');
+    panel.style.cssText = 'position:fixed;bottom:16px;right:16px;z-index:9999;background:white;color:#173b29;padding:18px;border:1px solid #b9cebf;border-radius:14px;box-shadow:0 8px 30px #0002;max-width:340px;font:14px Arial,sans-serif';
+
+    panel.innerHTML = '<strong>Privacidad y analitica</strong><p>Usamos Google Analytics para medir visitas y mejorar SportMatch. Puedes rechazarlo y seguir utilizando la aplicacion.</p><button id="aceptar-analitica">Aceptar</button> <button id="rechazar-analitica">Rechazar</button>';
+
+    var preferencias = document.createElement('button');
+    preferencias.textContent = 'Preferencias de analitica';
+    preferencias.style.cssText = 'position:fixed;bottom:5px;left:5px;z-index:9998;font-size:11px;padding:6px';
+    preferencias.onclick = function () {
+      panel.hidden = false;
+    };
+
+    document.body.appendChild(panel);
+    document.body.appendChild(preferencias);
+
+    panel.hidden = permiso === 'si' || permiso === 'no';
+
+    document.getElementById('aceptar-analitica').onclick = function () {
+      localStorage.setItem('sportmatch_analytics', 'si');
+      window['ga-disable-G-JNNMJQBEMN'] = false;
+      activarAnalytics();
+      panel.hidden = true;
+    };
+
+    document.getElementById('rechazar-analitica').onclick = function () {
+      localStorage.setItem('sportmatch_analytics', 'no');
+      window['ga-disable-G-JNNMJQBEMN'] = true;
+      panel.hidden = true;
+    };
+  });
+})();
+</script>
+<!-- FIN ANALITICA SPORTMATCH -->
 </head>
 <body>
   <div id="root"></div>
   <script type="module" src="/src/main.jsx"></script>
 </body>
 </html>
+
