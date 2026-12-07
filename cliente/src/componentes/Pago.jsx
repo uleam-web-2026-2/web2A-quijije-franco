@@ -77,7 +77,7 @@ export default function Pago({ reserva, token, actualizar }) {
         Consultar pago
       </button>
 
-      {mensaje && <p role="status">{mensaje}</p>}
+      {reserva.estado === "pagada" ? <p role="status">Pago aprobado correctamente.</p> : mensaje && <p role="status">{mensaje}</p>}
       {error && <div className="error" role="alert">{error}</div>}
     </div>
   )
