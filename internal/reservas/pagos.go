@@ -8,16 +8,25 @@ const (
 	PagoRechazado = "rechazado"
 )
 
+const (
+	PagoVencido    = "vencido"
+	PagoAnulado    = "anulado"
+	MetodoTarjeta  = "tarjeta"
+	MetodoEfectivo = "efectivo"
+)
+
 type SolicitudPago struct {
-	Clave         string    `json:"clave"`
-	ReservaID     uint      `json:"reserva_id"`
-	Monto         int64     `json:"monto"`
-	Cupon         string    `json:"cupon"`
-	MontoCobrado  int64     `json:"monto_cobrado"`
-	Estado        string    `json:"estado"`
-	Motivo        string    `json:"motivo"`
-	CreadoEn      time.Time `json:"creado_en"`
-	ActualizadoEn time.Time `json:"actualizado_en"`
+	Metodo        string     `json:"metodo"`
+	VenceEn       *time.Time `json:"vence_en,omitempty"`
+	Clave         string     `json:"clave"`
+	ReservaID     uint       `json:"reserva_id"`
+	Monto         int64      `json:"monto"`
+	Cupon         string     `json:"cupon"`
+	MontoCobrado  int64      `json:"monto_cobrado"`
+	Estado        string     `json:"estado"`
+	Motivo        string     `json:"motivo"`
+	CreadoEn      time.Time  `json:"creado_en"`
+	ActualizadoEn time.Time  `json:"actualizado_en"`
 }
 
 type PedidoCobro struct {

@@ -154,3 +154,56 @@ func (s Servicio) ResolverPago(
 
 	return nil
 }
+
+var ErrPagoNoConfirmable = errors.New("el pago no puede confirmarse")
+
+type RepositorioPagosManuales interface {
+	CrearEfectivo(context.Context, uint, Actor, string) (SolicitudPago, error)
+	ConfirmarEfectivo(context.Context, uint, string) (SolicitudPago, error)
+	VencerPagos(context.Context) error
+}
+
+func (s Servicio) PagarEfectivo(
+	ctx context.Context,
+	id uint,
+	actor Actor,
+) (SolicitudPago, error) {
+	if actor.Rol != modelos.RolCliente || actor.UsuarioID == 0 {
+		return SolicitudPago{}, ErrNoEsSuya
+	}
+
+	repo, ok := s.Repo.(RepositorioPagosManuales)
+	if !ok {
+		return SolicitudPago{}, ErrPagosNoDisponible
+	}
+
+	return repo.CrearEfectivo(ctx, id, actor, rand.Text())
+}
+
+func (s Servicio) ConfirmarEfectivo(
+	ctx context.Context,
+	id uint,
+	clave string,
+	actor Actor,
+	notificar func(uint, string),
+) (SolicitudPago, error) {
+	if actor.Rol != modelos.RolAdmin || actor.UsuarioID == 0 {
+		return SolicitudPago{}, ErrNoEsSuya
+	}
+
+	if strings.TrimSpace(clave) == "" {
+		return SolicitudPago{}, ErrPagoNoEncontrado
+	}
+
+	repo, ok := s.Repo.(RepositorioPagosManuales)
+	if !ok {
+		return SolicitudPago{}, ErrPagosNoDisponible
+	}
+
+	sol, err := repo.ConfirmarEfectivo(ctx, id, clave)
+	if err == nil && notificar != nil {
+		notificar(id, "pago_aprobado")
+	}
+
+	return sol, err
+}

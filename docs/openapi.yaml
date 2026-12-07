@@ -182,8 +182,8 @@ paths:
   /reservas/{id}/pago:
     post:
       operationId: solicitarPagoReserva
-      summary: Solicitar un cobro asincrono
-      description: Solo el cliente propietario puede solicitar el pago.
+      summary: Solicitar pago con tarjeta o efectivo
+      description: Solo el cliente propietario puede solicitar el pago. Efectivo vence en dos horas. No se permiten pagos activos duplicados.
       security: [{bearerAuth: []}]
       parameters:
         - $ref: '#/components/parameters/id'
@@ -193,8 +193,12 @@ paths:
           application/json:
             schema:
               type: object
-              required: [tarjeta]
+              description: Tarjeta es obligatoria cuando el metodo es tarjeta.
               properties:
+                metodo:
+                  type: string
+                  enum: [tarjeta, efectivo]
+                  default: tarjeta
                 tarjeta:
                   type: string
                   example: "4242424242424242"
@@ -238,6 +242,36 @@ paths:
           description: Pago no encontrado
         '503':
           description: Servicio no disponible
+  /reservas/{id}/pago/{clave}/confirmar:
+    post:
+      operationId: confirmarPagoEfectivo
+      summary: Confirmar un pago en efectivo
+      description: Exclusivo del administrador. No requiere comprobante. Actualiza la reserva a pagada y notifica el cambio.
+      security: [{bearerAuth: []}]
+      parameters:
+        - $ref: '#/components/parameters/id'
+        - name: clave
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Pago confirmado
+        '400':
+          description: Identificador invalido
+        '401':
+          description: Token requerido
+        '403':
+          description: Rol no autorizado
+        '404':
+          description: Reserva o pago no encontrado
+        '409':
+          description: Pago vencido, anulado o no confirmable
+        '503':
+          description: Servicio no disponible
+        '500':
+          description: Error interno
   /usuarios:
     get:
       operationId: listarUsuarios

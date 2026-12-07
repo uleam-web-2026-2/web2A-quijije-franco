@@ -50,8 +50,7 @@ FOR UPDATE
 		return x, err
 	}
 
-	if destino == modelos.ReservaCancelada ||
-		destino == modelos.ReservaCompletada {
+	if destino == modelos.ReservaCompletada {
 
 		var pendiente bool
 
@@ -116,6 +115,21 @@ AND estado = 'verificado'
 
 		if !verificado {
 			return x, ErrTransicion
+		}
+	}
+
+	if destino == modelos.ReservaCancelada {
+		_, err = tx.ExecContext(ctx, `
+        UPDATE solicitudes_pago
+        SET estado = 'anulado',
+            motivo = 'Reserva cancelada',
+            actualizado_en = NOW()
+        WHERE reserva_id = $1
+          AND estado = 'pendiente'
+    `, x.ID)
+
+		if err != nil {
+			return x, err
 		}
 	}
 
