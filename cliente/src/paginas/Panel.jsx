@@ -51,7 +51,7 @@ export default function Panel({ sesion, salir }) {
         <div className="usuario">
           <span>{sesion.rol}</span>
           <button className="secundario" onClick={salir}>
-            Cerrar sesion
+            Cerrar sesión
           </button>
         </div>
       </header>
@@ -59,7 +59,7 @@ export default function Panel({ sesion, salir }) {
       <main className="contenido">
         <span className="etiqueta">PANEL DE CONTROL</span>
         <h1>{sesion.rol === 'admin' ? 'Administracion' : 'Mis reservas'}</h1>
-        <p>Consulta y gestiona tus reservas deportivas.</p>
+        <p>Organiza tus partidos, consulta tus reservas y disfruta del deporte.</p>
 
         {sesion.rol === 'cliente' && (
   <NuevaReserva token={sesion.token} actualizar={cargar} />
@@ -81,7 +81,7 @@ export default function Panel({ sesion, salir }) {
         </section>
 
         <div className="encabezado-lista">
-          <h2>Listado de reservas</h2>
+          <h2>Mis reservas deportivas</h2>
           <button className="secundario" onClick={cargar}>
             Actualizar
           </button>
@@ -105,7 +105,7 @@ export default function Panel({ sesion, salir }) {
               </div>
               <p>Inicio: {new Date(r.inicio).toLocaleString('es-EC')}</p>
               <p>Fin: {new Date(r.fin).toLocaleString('es-EC')}</p>
-              <strong className="precio">
+              <span className="precio-label">Monto acordado de la reserva</span><strong className="precio">
                 {moneda(r.monto_acordado)}
               </strong>
 
@@ -132,6 +132,7 @@ export default function Panel({ sesion, salir }) {
     </div>
   )
 }
+
 
 
 
