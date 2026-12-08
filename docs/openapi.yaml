@@ -182,8 +182,8 @@ paths:
   /reservas/{id}/pago:
     post:
       operationId: solicitarPagoReserva
-      summary: Solicitar pago con tarjeta o efectivo
-      description: Solo el cliente propietario puede solicitar el pago. Efectivo vence en dos horas. No se permiten pagos activos duplicados.
+      summary: Solicitar pago con tarjeta, efectivo o DeUna
+      description: Solo el cliente propietario puede solicitar el pago. Efectivo vence en dos horas y DeUna en 24 horas. No se permiten pagos activos duplicados.
       security: [{bearerAuth: []}]
       parameters:
         - $ref: '#/components/parameters/id'
@@ -197,7 +197,7 @@ paths:
               properties:
                 metodo:
                   type: string
-                  enum: [tarjeta, efectivo]
+                  enum: [tarjeta, efectivo, deuna]
                   default: tarjeta
                 tarjeta:
                   type: string
@@ -242,6 +242,50 @@ paths:
           description: Pago no encontrado
         '503':
           description: Servicio no disponible
+  /reservas/{id}/pago/{clave}/confirmar-deuna:
+    post:
+      operationId: confirmarPagoDeUna
+      summary: Confirmar pago DeUna
+      description: Exclusivo del administrador. Requiere comprobante y un pago pendiente no vencido.
+      security: [{bearerAuth: []}]
+      parameters:
+        - $ref: '#/components/parameters/id'
+        - name: clave
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [comprobante]
+              properties:
+                comprobante:
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+                  example: DEUNA-001
+      responses:
+        '200':
+          description: Pago aprobado y reserva pagada
+        '400':
+          description: Solicitud invalida
+        '401':
+          description: Sin autenticacion
+        '403':
+          description: Rol no autorizado
+        '404':
+          description: Pago no encontrado
+        '409':
+          description: Pago vencido, anulado o ya confirmado
+        '422':
+          description: Comprobante invalido
+        '503':
+          description: Servicio no disponible
+
   /reservas/{id}/pago/{clave}/confirmar:
     post:
       operationId: confirmarPagoEfectivo

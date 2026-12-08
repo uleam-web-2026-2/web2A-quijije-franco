@@ -168,6 +168,7 @@ func NewRouterWithRepo(repo reservas.Repositorio) *chi.Mux {
 		p.Post("/reservas/{id}/pago", h.Pagar)
 		p.Get("/reservas/{id}/pago", h.VerPago)
 		p.With(auth.RequireRole("admin")).Post("/reservas/{id}/pago/{clave}/confirmar", h.ConfirmarEfectivo)
+		p.With(auth.RequireRole("admin")).Post("/reservas/{id}/pago/{clave}/confirmar-deuna", h.ConfirmarDeUna)
 
 		p.Get("/ws", hub.Conectar)
 

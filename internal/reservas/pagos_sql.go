@@ -206,8 +206,7 @@ func (r SQLRepositorio) UltimoPago(
 		return sol, err
 	}
 
-	if actor.Rol != modelos.RolCliente ||
-		actor.UsuarioID != propietario {
+	if actor.UsuarioID == 0 || (actor.Rol != modelos.RolAdmin && (actor.Rol != modelos.RolCliente || actor.UsuarioID != propietario)) {
 		return sol, ErrNoEsSuya
 	}
 
@@ -221,8 +220,7 @@ func (r SQLRepositorio) UltimoPago(
 		       motivo,
 creado_en,
 actualizado_en,
-metodo,
-vence_en
+metodo, vence_en, comprobante
 FROM solicitudes_pago
 		WHERE reserva_id = $1
 		ORDER BY creado_en DESC, clave DESC
@@ -239,12 +237,16 @@ FROM solicitudes_pago
 		&sol.ActualizadoEn,
 		&sol.Metodo,
 		&sol.VenceEn,
+		&sol.Comprobante,
 	)
 
 	if errors.Is(err, sql.ErrNoRows) {
 		return sol, ErrPagoNoEncontrado
 	}
 
+	if sol.Metodo == MetodoDeUna {
+		sol.Referencia = sol.Clave
+	}
 	return sol, err
 }
 

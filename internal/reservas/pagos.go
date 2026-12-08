@@ -13,9 +13,12 @@ const (
 	PagoAnulado    = "anulado"
 	MetodoTarjeta  = "tarjeta"
 	MetodoEfectivo = "efectivo"
+	MetodoDeUna    = "deuna"
 )
 
 type SolicitudPago struct {
+	Referencia    string     `json:"referencia,omitempty"`
+	Comprobante   string     `json:"comprobante,omitempty"`
 	Metodo        string     `json:"metodo"`
 	VenceEn       *time.Time `json:"vence_en,omitempty"`
 	Clave         string     `json:"clave"`

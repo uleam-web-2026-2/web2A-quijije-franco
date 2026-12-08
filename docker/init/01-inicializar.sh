@@ -110,3 +110,4 @@ SQL
 
 
 psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname reservas_deportivas -f /migraciones/004_pagos_manuales.sql
+psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname reservas_deportivas -f /migraciones/005_deuna.sql

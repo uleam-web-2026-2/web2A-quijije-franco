@@ -1,4 +1,5 @@
-﻿import { useState } from 'react'
+import React from 'react'
+import { useState } from 'react'
 import { recomendar } from '../servicios/api'
 
 export default function Inteligencia({ token }) {

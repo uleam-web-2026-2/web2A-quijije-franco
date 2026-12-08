@@ -15,17 +15,18 @@ func (r SQLRepositorio) VencerPagos(ctx context.Context) error {
             motivo = 'Tiempo de pago agotado',
             actualizado_en = NOW()
         WHERE estado = 'pendiente'
-          AND metodo = 'efectivo'
+          AND metodo IN ('efectivo','deuna')
           AND vence_en <= clock_timestamp()
     `)
 	return err
 }
 
-func (r SQLRepositorio) CrearEfectivo(
+func (r SQLRepositorio) crearManual(
 	ctx context.Context,
 	id uint,
 	actor Actor,
 	clave string,
+	metodo string,
 ) (SolicitudPago, error) {
 	var sol SolicitudPago
 
@@ -108,7 +109,7 @@ func (r SQLRepositorio) CrearEfectivo(
 	sol = SolicitudPago{
 		Clave:     clave,
 		ReservaID: id,
-		Metodo:    MetodoEfectivo,
+		Metodo:    metodo,
 		Estado:    PagoPendiente,
 		Monto:     monto,
 	}
@@ -119,11 +120,11 @@ func (r SQLRepositorio) CrearEfectivo(
             estado, vence_en
         )
         VALUES (
-            $1, $2, $3, 'efectivo',
-            'pendiente', NOW() + INTERVAL '2 hours'
+            $1, $2, $3, $4,
+            'pendiente', NOW() + CASE WHEN $4 = 'deuna' THEN INTERVAL '24 hours' ELSE INTERVAL '2 hours' END
         )
         RETURNING creado_en, actualizado_en, vence_en
-    `, clave, id, monto).Scan(
+    `, clave, id, monto, metodo).Scan(
 		&sol.CreadoEn,
 		&sol.ActualizadoEn,
 		&sol.VenceEn,
@@ -133,13 +134,18 @@ func (r SQLRepositorio) CrearEfectivo(
 		return sol, err
 	}
 
+	if sol.Metodo == MetodoDeUna {
+		sol.Referencia = sol.Clave
+	}
 	return sol, tx.Commit()
 }
 
-func (r SQLRepositorio) ConfirmarEfectivo(
+func (r SQLRepositorio) confirmarManual(
 	ctx context.Context,
 	id uint,
 	clave string,
+	metodo string,
+	comprobante string,
 ) (SolicitudPago, error) {
 	var sol SolicitudPago
 
@@ -201,7 +207,7 @@ func (r SQLRepositorio) ConfirmarEfectivo(
 		return sol, err
 	}
 
-	if sol.Metodo != MetodoEfectivo ||
+	if sol.Metodo != metodo ||
 		sol.Estado != PagoPendiente ||
 		estadoReserva != modelos.ReservaConfirmada ||
 		!vigente {
@@ -212,12 +218,13 @@ func (r SQLRepositorio) ConfirmarEfectivo(
         UPDATE solicitudes_pago
         SET estado = 'aprobado',
             monto_cobrado = monto,
+comprobante = $2,
             actualizado_en = NOW()
         WHERE clave = $1
           AND estado = 'pendiente'
           AND vence_en > clock_timestamp()
         RETURNING estado, monto_cobrado, actualizado_en
-    `, clave).Scan(
+    `, clave, comprobante).Scan(
 		&sol.Estado,
 		&sol.MontoCobrado,
 		&sol.ActualizadoEn,
@@ -230,6 +237,7 @@ func (r SQLRepositorio) ConfirmarEfectivo(
 		return sol, err
 	}
 
+	sol.Comprobante = comprobante
 	_, err = tx.ExecContext(ctx, `
         UPDATE reservas
         SET estado = 'pagada'
@@ -255,5 +263,24 @@ func (r SQLRepositorio) ConfirmarEfectivo(
 		return sol, err
 	}
 
+	if sol.Metodo == MetodoDeUna {
+		sol.Referencia = sol.Clave
+	}
 	return sol, tx.Commit()
+}
+
+func (r SQLRepositorio) CrearEfectivo(ctx context.Context, id uint, actor Actor, clave string) (SolicitudPago, error) {
+	return r.crearManual(ctx, id, actor, clave, MetodoEfectivo)
+}
+
+func (r SQLRepositorio) CrearDeUna(ctx context.Context, id uint, actor Actor, clave string) (SolicitudPago, error) {
+	return r.crearManual(ctx, id, actor, clave, MetodoDeUna)
+}
+
+func (r SQLRepositorio) ConfirmarEfectivo(ctx context.Context, id uint, clave string) (SolicitudPago, error) {
+	return r.confirmarManual(ctx, id, clave, MetodoEfectivo, "")
+}
+
+func (r SQLRepositorio) ConfirmarDeUna(ctx context.Context, id uint, clave string, comprobante string) (SolicitudPago, error) {
+	return r.confirmarManual(ctx, id, clave, MetodoDeUna, comprobante)
 }

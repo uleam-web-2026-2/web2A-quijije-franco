@@ -1,4 +1,5 @@
-﻿import { useState } from 'react'
+import React from 'react'
+import { useState } from 'react'
 import { graphql } from '../servicios/api'
 import consultaReservas from '../../consultas/resumen-reservas.graphql?raw'
 import consultaFinanciera from '../../consultas/resumen-financiero.graphql?raw'
@@ -6,6 +7,7 @@ import consultaFinanciera from '../../consultas/resumen-financiero.graphql?raw'
 export default function Reportes({ token }) {
   const [reservas, setReservas] = useState(null)
   const [finanzas, setFinanzas] = useState(null)
+  const [pagosPorMetodo, setPagosPorMetodo] = useState(null)
   const [error, setError] = useState('')
   const [cargando, setCargando] = useState(false)
 
@@ -14,17 +16,19 @@ export default function Reportes({ token }) {
     setError('')
 
     try {
-      const [a, b] = await Promise.all([
+      const [a, b, c] = await Promise.all([
         graphql(token, consultaReservas),
-        graphql(token, consultaFinanciera)
+        graphql(token, consultaFinanciera),
+        graphql(token, '{ resumenPagosPorMetodo { tarjeta efectivo deuna } }')
       ])
 
-      if (a.errors?.length || b.errors?.length) {
+      if (a.errors?.length || b.errors?.length || c.errors?.length) {
         throw new Error('No fue posible obtener los reportes')
       }
 
       setReservas(a.data.resumenReservas)
       setFinanzas(b.data.resumenFinanciero)
+      setPagosPorMetodo(c.data.resumenPagosPorMetodo)
     } catch (err) {
       setError(err.message)
     } finally {
@@ -64,6 +68,26 @@ export default function Reportes({ token }) {
           <article><span>Comision acordada</span><strong>{moneda(finanzas.comisionAcordada)}</strong></article>
           <article><span>Monto proveedor</span><strong>{moneda(finanzas.montoProveedorAcordado)}</strong></article>
         </div>
+      )}
+
+      {pagosPorMetodo && (
+        <>
+          <h3>Pagos por metodo</h3>
+          <div className="estadisticas">
+            <article>
+              <span>Tarjeta</span>
+              <strong>{pagosPorMetodo.tarjeta}</strong>
+            </article>
+            <article>
+              <span>Efectivo</span>
+              <strong>{pagosPorMetodo.efectivo}</strong>
+            </article>
+            <article>
+              <span>DeUna</span>
+              <strong>{pagosPorMetodo.deuna}</strong>
+            </article>
+          </div>
+        </>
       )}
 
       <small>Los valores financieros corresponden a montos acordados, no necesariamente al dinero cobrado despues de descuentos.</small>

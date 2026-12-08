@@ -21,7 +21,7 @@ ALTER TABLE public.solicitudes_pago
 
 ALTER TABLE public.solicitudes_pago
     ADD CONSTRAINT solicitudes_pago_metodo_check
-    CHECK (metodo IN ('tarjeta', 'efectivo'));
+    CHECK (metodo IN ('tarjeta','efectivo','deuna'));
 
 ALTER TABLE public.solicitudes_pago
     ADD CONSTRAINT solicitudes_pago_vencimiento_check

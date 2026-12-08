@@ -1,4 +1,5 @@
-﻿type Query {
+type Query {
+    resumenPagosPorMetodo: ResumenPagosPorMetodo
     resumenReservas: ResumenReservas
     resumenFinanciero: ResumenFinanciero
 }
@@ -17,4 +18,11 @@ type ResumenFinanciero {
     montoAcordado: Float
     comisionAcordada: Float
     montoProveedorAcordado: Float
+}
+
+
+type ResumenPagosPorMetodo {
+    tarjeta: Int
+    efectivo: Int
+    deuna: Int
 }

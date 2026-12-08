@@ -207,3 +207,61 @@ func (s Servicio) ConfirmarEfectivo(
 
 	return sol, err
 }
+
+var ErrComprobanteInvalido = errors.New("numero de comprobante requerido o invalido")
+
+type RepositorioDeUna interface {
+	CrearDeUna(context.Context, uint, Actor, string) (SolicitudPago, error)
+	ConfirmarDeUna(context.Context, uint, string, string) (SolicitudPago, error)
+}
+
+func (s Servicio) PagarDeUna(ctx context.Context, id uint, actor Actor) (SolicitudPago, error) {
+	if actor.Rol != modelos.RolCliente || actor.UsuarioID == 0 {
+		return SolicitudPago{}, ErrNoEsSuya
+	}
+
+	repo, ok := s.Repo.(RepositorioDeUna)
+
+	if !ok {
+		return SolicitudPago{}, ErrPagosNoDisponible
+	}
+
+	return repo.CrearDeUna(ctx, id, actor, rand.Text())
+}
+
+func (s Servicio) ConfirmarDeUna(
+	ctx context.Context,
+	id uint,
+	clave string,
+	comprobante string,
+	actor Actor,
+	notificar func(uint, string),
+) (SolicitudPago, error) {
+	if actor.Rol != modelos.RolAdmin || actor.UsuarioID == 0 {
+		return SolicitudPago{}, ErrNoEsSuya
+	}
+
+	comprobante = strings.TrimSpace(comprobante)
+
+	if comprobante == "" || len(comprobante) > 100 {
+		return SolicitudPago{}, ErrComprobanteInvalido
+	}
+
+	if strings.TrimSpace(clave) == "" {
+		return SolicitudPago{}, ErrPagoNoEncontrado
+	}
+
+	repo, ok := s.Repo.(RepositorioDeUna)
+
+	if !ok {
+		return SolicitudPago{}, ErrPagosNoDisponible
+	}
+
+	sol, err := repo.ConfirmarDeUna(ctx, id, clave, comprobante)
+
+	if err == nil && notificar != nil {
+		notificar(id, "pago_aprobado")
+	}
+
+	return sol, err
+}
