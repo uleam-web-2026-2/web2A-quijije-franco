@@ -1,6 +1,7 @@
 package reportes
 
 import (
+	"context"
 	"encoding/json"
 	"math"
 	"net/http"
@@ -113,9 +114,37 @@ func Manejador(servicio reservas.Servicio) http.HandlerFunc {
 		},
 	})
 
+	pagosPorMetodo := graphql.NewObject(graphql.ObjectConfig{
+		Name: "ResumenPagosPorMetodo",
+		Fields: graphql.Fields{
+			"tarjeta":  &graphql.Field{Type: graphql.Int},
+			"efectivo": &graphql.Field{Type: graphql.Int},
+			"deuna":    &graphql.Field{Type: graphql.Int},
+		},
+	})
+
 	raiz := graphql.NewObject(graphql.ObjectConfig{
 		Name: "Query",
 		Fields: graphql.Fields{
+
+			"resumenPagosPorMetodo": &graphql.Field{
+				Type: pagosPorMetodo,
+				Resolve: func(p graphql.ResolveParams) (interface{}, error) {
+					repo, ok := servicio.Repo.(interface {
+						ResumenPorMetodo(context.Context) (map[string]int, error)
+					})
+
+					if !ok {
+						return map[string]int{
+							"tarjeta":  0,
+							"efectivo": 0,
+							"deuna":    0,
+						}, nil
+					}
+
+					return repo.ResumenPorMetodo(p.Context)
+				},
+			},
 
 			"resumenReservas": &graphql.Field{
 				Type: resumen,

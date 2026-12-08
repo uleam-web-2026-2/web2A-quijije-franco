@@ -20,6 +20,10 @@ func (r SQLRepositorio) PedirCobro(
 
 	var sol SolicitudPago
 
+	if err := r.VencerPagos(ctx); err != nil {
+		return sol, err
+	}
+
 	tx, err := r.DB.BeginTx(ctx, nil)
 	if err != nil {
 		return sol, err
@@ -110,6 +114,7 @@ func (r SQLRepositorio) PedirCobro(
 	}
 
 	sol = SolicitudPago{
+		Metodo:    MetodoTarjeta,
 		Clave:     clave,
 		ReservaID: id,
 		Monto:     monto,
@@ -175,6 +180,10 @@ func (r SQLRepositorio) UltimoPago(
 ) (SolicitudPago, error) {
 
 	var sol SolicitudPago
+
+	if err := r.VencerPagos(ctx); err != nil {
+		return sol, err
+	}
 	var propietario uint
 
 	err := r.DB.QueryRowContext(ctx, `
@@ -197,8 +206,7 @@ func (r SQLRepositorio) UltimoPago(
 		return sol, err
 	}
 
-	if actor.Rol != modelos.RolCliente ||
-		actor.UsuarioID != propietario {
+	if actor.UsuarioID == 0 || (actor.Rol != modelos.RolAdmin && (actor.Rol != modelos.RolCliente || actor.UsuarioID != propietario)) {
 		return sol, ErrNoEsSuya
 	}
 
@@ -210,9 +218,10 @@ func (r SQLRepositorio) UltimoPago(
 		       monto_cobrado,
 		       estado,
 		       motivo,
-		       creado_en,
-		       actualizado_en
-		FROM solicitudes_pago
+creado_en,
+actualizado_en,
+metodo, vence_en, comprobante
+FROM solicitudes_pago
 		WHERE reserva_id = $1
 		ORDER BY creado_en DESC, clave DESC
 		LIMIT 1
@@ -226,12 +235,18 @@ func (r SQLRepositorio) UltimoPago(
 		&sol.Motivo,
 		&sol.CreadoEn,
 		&sol.ActualizadoEn,
+		&sol.Metodo,
+		&sol.VenceEn,
+		&sol.Comprobante,
 	)
 
 	if errors.Is(err, sql.ErrNoRows) {
 		return sol, ErrPagoNoEncontrado
 	}
 
+	if sol.Metodo == MetodoDeUna {
+		sol.Referencia = sol.Clave
+	}
 	return sol, err
 }
 
@@ -247,6 +262,23 @@ func (r SQLRepositorio) ResolverSolicitud(
 
 	defer tx.Rollback()
 
+	var reservaBloqueada uint
+
+	err = tx.QueryRowContext(ctx, `
+        SELECT reserva_id
+        FROM reservas
+        WHERE reserva_id = $1
+        FOR UPDATE
+    `, m.ReservaID).Scan(&reservaBloqueada)
+
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, ErrPagoNoEncontrado
+	}
+
+	if err != nil {
+		return false, err
+	}
+
 	var reservaID uint
 	var estado string
 	var monto int64
@@ -254,8 +286,8 @@ func (r SQLRepositorio) ResolverSolicitud(
 	err = tx.QueryRowContext(ctx, `
 		SELECT reserva_id, estado, monto
 		FROM solicitudes_pago
-		WHERE clave = $1
-		FOR UPDATE
+		WHERE clave = $1 AND metodo = 'tarjeta'
+FOR UPDATE
 	`, m.Clave).Scan(
 		&reservaID,
 		&estado,

@@ -1,4 +1,5 @@
-﻿import { useState } from 'react'
+import React from 'react'
+import { useState } from 'react'
 import Login from './paginas/Login'
 import Panel from './paginas/Panel'
 import Registro from './paginas/Registro'

@@ -240,17 +240,75 @@ Evidencias: hito3/red_social/.
 
 ## 9. El cambio anunciado
 
-Requerimiento oficial recibido. Su implementacion se realizara en la rama cambio-del-cliente, separada de la entrega del domingo.
+Se implementaron los nueve criterios del cambio del cliente en una rama independiente, conservando la entrega original del domingo.
 
-La prediccion se documentara antes del primer commit de implementacion.
+- Rama: cambio-del-cliente.
+- Pull request: https://github.com/uleam-web-2026-2/web2A-quijije-franco/pull/1
+- Estado: abierto, sin fusionar.
+- Base del domingo a las 08:00: 47ac6b4.
+- Entrega final del domingo: 1e67e61.
+- Prediccion inicial: f07efde.
+- Implementacion de criterios 8 y 9: 22f5846.
+- Marcador independiente previo a DeUna: 14d999e.
+- Implementacion final: 867499e.
 
-Rama: cambio-del-cliente.
-
-Pull request: pendiente.
+### Comparacion de archivos predichos y modificados
 
 | Predicho | Tocado de verdad |
 |---|---|
-| Pendiente del requerimiento | Pendiente |
+| internal/reservas/pagos.go | Si |
+| internal/reservas/pagar.go | Si |
+| internal/reservas/pagos_sql.go | Si |
+| internal/reservas/pagos_manual_sql.go | Si |
+| internal/reservas/estado_sql.go | Si |
+| internal/httpapi/pagos.go | Si |
+| internal/db/migrations/004_pagos_manuales.sql | Si |
+| internal/db/postgres.go | Si |
+| docker/init/01-inicializar.sh | Si |
+| main.go | Si |
+| criterios_8_9_test.go | Si |
+| .github/workflows/pruebas-hito3.yml | Si |
+| docs/openapi.yaml | Si |
+
+### Resultados de la prediccion
+
+- Archivos predichos incluyendo documentacion: 13.
+- Archivos predichos evaluables: 12.
+- Archivos evaluables modificados hasta el marcador: 12.
+- Precision de la prediccion: 100%.
+- Archivos predichos utilizados: 100%.
+- El microservicio pagos/ no fue modificado.
+
+La medicion corresponde exclusivamente a los criterios 8 y 9, excluyendo documentacion y considerando los archivos afectados por dichos criterios.
+
+Las modificaciones de ia_test.go y mcp_url_test.go pertenecen a la entrega del domingo y no a la implementacion posterior del cambio del cliente.
+
+### Validacion funcional
+
+| Criterio | Resultado |
+|---|---|
+| 1. Referencia unica DeUna | Verificado |
+| 2. Confirmacion exclusiva del administrador | Prueba aprobada |
+| 3. Reserva pagada y notificacion | Pago y evento probados; demostracion WebSocket en vivo pendiente |
+| 4. Prevencion de pagos duplicados | Prueba aprobada |
+| 5. Vencimiento DeUna de 24 horas | Prueba aprobada |
+| 6. Reintento de pago vencido | Verificado |
+| 7. Reporte GraphQL por metodo | Verificado |
+| 8. Pago en efectivo | Prueba aprobada |
+| 9. Anulacion de pagos pendientes | Prueba aprobada |
+
+### Evidencias
+
+- Pruebas automatizadas: PASS.
+- Tiempo de ejecucion: 6,122 segundos.
+- Codigo de salida: 0.
+- GitHub Actions: exitoso para el commit 867499e.
+- Evidencias disponibles en docs/hito3/cambio-cliente/.
+- Reporte GraphQL: 5 pagos con tarjeta, 1 en efectivo y 3 con DeUna.
+- Total de pagos aprobados en la demostracion: 9.
+
+Los pagos son simulados y no representan transacciones monetarias reales.
+
 
 ## 10. Recuadro de cumplimiento
 
@@ -266,7 +324,7 @@ Pull request: pendiente.
 - [x] Pruebas de 401, 403, CORS y 429.
 - [x] IA desde el servidor con dos proveedores.
 - [x] Servidor MCP con permisos del usuario.
-- [ ] Pull request del cambio anunciado.
+- [x] Pull request del cambio anunciado.
 - [x] Pruebas Hito 3 #51 y Seguridad Hito 3 #49 exitosas en commit 7d3edd6.
 
 ## Declaracion de uso de inteligencia artificial

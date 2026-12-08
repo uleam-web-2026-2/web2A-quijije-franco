@@ -12,6 +12,24 @@ jobs:
     name: Pruebas de la API
     runs-on: ubuntu-latest
 
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: pruebas_ci
+          POSTGRES_DB: reservas_pruebas
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      PRUEBA_API_URL: postgres://postgres:pruebas_ci@localhost:5432/reservas_pruebas?sslmode=disable
+
     steps:
       - uses: actions/checkout@v4
 

@@ -1,3 +1,4 @@
+import React from 'react'
 import NuevaReserva from '../componentes/NuevaReserva'
 import AdministrarReserva from '../componentes/AdministrarReserva'
 import Pago from '../componentes/Pago'
@@ -125,9 +126,9 @@ export default function Panel({ sesion, salir }) {
               </strong>
 
               {sesion.rol === 'admin' && <AdministrarReserva reserva={r} token={sesion.token} actualizar={cargar} />}
-              {sesion.rol === 'cliente' &&
-                ['confirmada', 'pagada'].includes(r.estado) && (
+              {['cliente', 'admin'].includes(sesion.rol) && ['confirmada', 'pagada', 'cancelada'].includes(r.estado) && (
                   <Pago
+                    rol={sesion.rol}
                     reserva={r}
                     token={sesion.token}
                     actualizar={cargar}

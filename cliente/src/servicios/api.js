@@ -45,11 +45,11 @@ export function consultarReserva(token, id) {
   return peticion(`/reservas/${id}`, { token })
 }
 
-export function pagarReserva(token, id, tarjeta, cupon) {
+export function pagarReserva(token, id, tarjeta, cupon, metodo = "tarjeta") {
   return peticion(`/reservas/${id}/pago`, {
     token,
     method: 'POST',
-    body: JSON.stringify({ tarjeta, cupon })
+    body: JSON.stringify({ tarjeta, cupon, metodo })
   })
 }
 
@@ -137,4 +137,22 @@ export function conectarWebSocket(token, recibir, estado) {
     clearTimeout(temporizador)
     if (socket) socket.close()
   }
+}
+
+export function confirmarPago(token, id, clave, metodo, comprobante = '') {
+  if (!['efectivo', 'deuna'].includes(metodo)) {
+    throw new Error('Metodo no confirmable')
+  }
+
+  const accion = metodo === 'deuna'
+    ? 'confirmar-deuna'
+    : 'confirmar'
+
+  return peticion(`/reservas/${id}/pago/${encodeURIComponent(clave)}/${accion}`, {
+    token,
+    method: 'POST',
+    body: JSON.stringify(
+      metodo === 'deuna' ? { comprobante } : {}
+    )
+  })
 }

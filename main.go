@@ -120,6 +120,25 @@ func NewRouterWithRepo(repo reservas.Repositorio) *chi.Mux {
 	r.With(middleware.LimitarLogin).Post("/login", login.Login)
 	r.With(middleware.LimitarLogin).Post("/registro", login.Registrar)
 	if sqlRepo, ok := repo.(reservas.SQLRepositorio); ok {
+		go func() {
+			ticker := time.NewTicker(30 * time.Second)
+			defer ticker.Stop()
+
+			for {
+				ctx, cancel := context.WithTimeout(
+					context.Background(), 10*time.Second,
+				)
+
+				err := sqlRepo.VencerPagos(ctx)
+				cancel()
+
+				if err != nil {
+					slog.Error("error venciendo pagos", "error", err)
+				}
+
+				<-ticker.C
+			}
+		}()
 		go cola.Escuchar(
 			context.Background(),
 			sqlRepo.DB,
@@ -148,6 +167,8 @@ func NewRouterWithRepo(repo reservas.Repositorio) *chi.Mux {
 
 		p.Post("/reservas/{id}/pago", h.Pagar)
 		p.Get("/reservas/{id}/pago", h.VerPago)
+		p.With(auth.RequireRole("admin")).Post("/reservas/{id}/pago/{clave}/confirmar", h.ConfirmarEfectivo)
+		p.With(auth.RequireRole("admin")).Post("/reservas/{id}/pago/{clave}/confirmar-deuna", h.ConfirmarDeUna)
 
 		p.Get("/ws", hub.Conectar)
 
